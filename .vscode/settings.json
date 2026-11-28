@@ -1,0 +1,13 @@
+{
+  // Drive everything from CMakePresets.json (same presets the Makefile uses).
+  "cmake.useCMakePresets": "always",
+  "cmake.configureOnOpen": true,
+  "cmake.buildBeforeRun": true,
+  "cmake.ctest.testExplorerIntegrationEnabled": true,
+
+  // IntelliSense gets include paths and flags from CMake Tools.
+  "C_Cpp.default.configurationProvider": "ms-vscode.cmake-tools",
+
+  "files.associations": { "*.qml": "qml" },
+  "files.exclude": { "build/": true, ".venv/": true }
+}

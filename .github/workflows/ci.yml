@@ -1,0 +1,70 @@
+name: CI
+
+on:
+  push:
+    branches: ["**"]          # every branch, every commit
+  pull_request:
+    branches: [main, master]
+  workflow_dispatch:
+
+concurrency:
+  # A newer push to the same branch cancels the older, still-running build.
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-and-test:
+    name: ${{ matrix.name }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: "Linux (GCC)",    os: ubuntu-24.04, preset: debug }
+          - { name: "macOS (Clang)",  os: macos-15,     preset: debug }
+          - { name: "Windows (MSVC)", os: windows-2025, preset: windows-debug }
+    env:
+      PRESENT_QT_ROOT: ${{ github.workspace }}/../Qt
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+
+      - name: Install Linux system packages
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends $(python3 scripts/setup_deps.py --list-system-packages)
+
+      - name: Cache Qt
+        uses: actions/cache@v6
+        with:
+          path: ${{ env.PRESENT_QT_ROOT }}
+          key: qt-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('dependencies.json') }}
+
+      # The same script developers run, so CI keeps it honest on every OS.
+      - name: Install Qt, CMake and Ninja (scripts/setup_deps.py)
+        shell: bash
+        run: |
+          python scripts/setup_deps.py --install --with-build-tools
+          if [ "$RUNNER_OS" = "Windows" ]; then
+            echo "$GITHUB_WORKSPACE\\.venv\\Scripts" >> "$GITHUB_PATH"
+          else
+            echo "$GITHUB_WORKSPACE/.venv/bin" >> "$GITHUB_PATH"
+          fi
+
+      - name: Set up MSVC developer environment
+        if: runner.os == 'Windows'
+        uses: ilammy/msvc-dev-cmd@v1
+
+      - name: Configure
+        run: cmake --preset ${{ matrix.preset }} -DPRESENT_WARNINGS_AS_ERRORS=ON
+
+      - name: Build
+        run: cmake --build --preset ${{ matrix.preset }}
+
+      - name: Test
+        run: ctest --preset ${{ matrix.preset }}

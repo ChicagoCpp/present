@@ -1,0 +1,22 @@
+# Build trees (one per CMake preset)
+/build/
+
+# Developer-local files written by scripts/setup_deps.py
+/.venv/
+/local.cmake
+aqtinstall.log
+CMakeUserPresets.json
+
+# Tooling caches
+/.cache/
+compile_commands.json
+*.user
+.DS_Store
+__pycache__/
+
+# VS Code: share project config, ignore personal state
+.vscode/*
+!.vscode/settings.json
+!.vscode/tasks.json
+!.vscode/launch.json
+!.vscode/extensions.json

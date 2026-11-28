@@ -1,0 +1,41 @@
+{
+  "$comment": "Single source of truth for third-party versions. Read by CMake (cmake/PresentDependencies.cmake), scripts/setup_deps.py and CI. Bump versions here, nowhere else.",
+  "qt": {
+    "version": "6.12.1",
+    "minimum": "6.8",
+    "components": [
+      "Core",
+      "Gui",
+      "Widgets",
+      "Network",
+      "Qml",
+      "Quick",
+      "QuickWidgets",
+      "WebSockets"
+    ],
+    "aqt_modules": [
+      "qtwebsockets",
+      "qttasktree"
+    ],
+    "$comment": "aqt_modules: Qt add-on modules setup_deps.py downloads. qttasktree only silences a Qt >= 6.12 CMake warning (QmlAssetDownloader plugin); modules a given Qt release lacks are skipped."
+  },
+  "fetchcontent": {
+    "googletest": {
+      "version": "1.18.0",
+      "url": "https://github.com/google/googletest/archive/refs/tags/v1.18.0.tar.gz",
+      "sha256": "6e3191c1455468b3fc35a417fb565c1c5071aee1b7e7f85e30cf48a98d37d8b5"
+    },
+    "cpp-httplib": {
+      "version": "0.67.0",
+      "url": "https://github.com/yhirose/cpp-httplib/archive/refs/tags/v0.67.0.tar.gz",
+      "sha256": "be711ddaf7a3655d8f23aa5655709250b24d247aedd4b2629989d18b6164e5be"
+    }
+  },
+  "build_tools": {
+    "cmake_minimum": "3.25",
+    "pip_packages": [
+      "cmake",
+      "ninja"
+    ]
+  }
+}
