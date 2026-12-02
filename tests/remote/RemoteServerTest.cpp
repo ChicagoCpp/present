@@ -1,12 +1,14 @@
 // Integration tests: real sockets on localhost, real HTTP and WebSocket clients.
+#include "present/remote/RemoteServer.h"
+
 #include "TestHelpers.h"
 #include "present/core/Presentation.h"
 #include "present/core/SlideNavigator.h"
-#include "present/remote/RemoteServer.h"
 
 #include <QJsonDocument>
 #include <QJsonObject>
 #include <QWebSocket>
+
 #include <gmock/gmock.h>
 #include <gtest/gtest.h>
 #include <httplib.h>

@@ -1,10 +1,12 @@
+#include "present/remote/SlideState.h"
+
 #include "present/core/Presentation.h"
 #include "present/core/SlideNavigator.h"
-#include "present/remote/SlideState.h"
 #include "present/remote/ViewerPage.h"
 
 #include <QJsonDocument>
 #include <QJsonObject>
+
 #include <gtest/gtest.h>
 
 using namespace present;

@@ -1,5 +1,6 @@
-#include "present/core/Presentation.h"
 #include "present/core/SlideNavigator.h"
+
+#include "present/core/Presentation.h"
 
 #include <gtest/gtest.h>
 

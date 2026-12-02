@@ -1,9 +1,186 @@
+# present C++ style. Run `make format` to apply.
+#
+# Every option is set explicitly (even where it matches the LLVM base) so the
+# style is readable here rather than implied. Requires clang-format >= 18:
+# older versions reject options they don't know. Option reference:
+# https://clang.llvm.org/docs/ClangFormatStyleOptions.html
+---
+Language: Cpp
+#   Cpp | CSharp | Java | JavaScript | Json | ObjC | Proto | TableGen | TextProto | Verilog
 BasedOnStyle: LLVM
-IndentWidth: 4
+#   LLVM | Google | Chromium | Mozilla | WebKit | Microsoft | GNU | InheritParentConfig
+Standard: c++20
+#   c++03 | c++11 | c++14 | c++17 | c++20 | Latest | Auto   (newer than 18 also: c++23 | c++26)
+
+# --- Line length and indentation -------------------------------------------
 ColumnLimit: 100
-PointerAlignment: Left
-AccessModifierOffset: -4
-AllowShortFunctionsOnASingleLine: Inline
+IndentWidth: 4
+TabWidth: 4
+UseTab: Always
+#   Never | ForIndentation | ForContinuationAndIndentation | AlignWithSpaces | Always
+ContinuationIndentWidth: 4
+ConstructorInitializerIndentWidth: 4
+AccessModifierOffset: -4          # `public:` flush with `class`
+IndentAccessModifiers: false
+#   true | false
+IndentCaseLabels: false           # `case` aligned with `switch`
+#   true | false
+IndentCaseBlocks: false
+#   true | false
+IndentGotoLabels: false
+#   true | false
+IndentPPDirectives: None
+#   None | AfterHash | BeforeHash   (newer than 18 also: Leave)
+IndentWrappedFunctionNames: false
+#   true | false
+IndentRequiresClause: true
+#   true | false
+LambdaBodyIndentation: Signature
+#   Signature | OuterScope
+
+# --- Namespaces --------------------------------------------------------------
+NamespaceIndentation: All
+#   None | Inner | All
+CompactNamespaces: true           # use `namespace a::b {` explicitly instead
+#   true | false
+FixNamespaceComments: true        # `} // namespace present::core`
+#   true | false
+ShortNamespaceLines: 0            # ...even for short namespaces
+WrapNamespaceBodyWithEmptyLines: Never
+
+# --- Braces --------------------------------------------------------------------
+BreakBeforeBraces: Allman         # K&R / "one true brace" everywhere
+#   Attach | Linux | Mozilla | Stroustrup | Allman | Whitesmiths | GNU | WebKit | Custom
+InsertBraces: true                # always brace if/else/for/while bodies
+#   true | false
+RemoveSemicolon: true             # drop stray `;` after function bodies
+#   true | false
+
+# --- Single-line constructs ----------------------------------------------------
+AllowShortFunctionsOnASingleLine: Inline   # only trivial in-class bodies
+#   None | InlineOnly | Empty | Inline | All
 AllowShortIfStatementsOnASingleLine: Never
+#   Never | WithoutElse | OnlyFirstIf | AllIfsAndElse
+AllowShortLoopsOnASingleLine: false
+#   true | false
+AllowShortBlocksOnASingleLine: Never
+#   Never | Empty | Always
+AllowShortCaseLabelsOnASingleLine: false
+#   true | false
+AllowShortEnumsOnASingleLine: false
+#   true | false
+AllowShortLambdasOnASingleLine: All
+#   None | Empty | Inline | All
+
+# --- Line breaking -------------------------------------------------------------
+AlignAfterOpenBracket: AlwaysBreak
+#   Align | DontAlign | AlwaysBreak | BlockIndent
+AllowAllArgumentsOnNextLine: true
+#   true | false
+AllowAllParametersOfDeclarationOnNextLine: true
+#   true | false
+BinPackArguments: true
+#   true | false
+BinPackParameters: true
+#   true | false   (newer than 18: BinPack | OnePerLine | AlwaysOnePerLine)
+AlwaysBreakTemplateDeclarations: Yes       # `template <...>` on its own line
+#   No | MultiLine | Yes   (newer than 18 also: Leave)
+BreakBeforeBinaryOperators: NonAssignment  # operators lead continuation lines
+#   None | NonAssignment | All
+BreakBeforeTernaryOperators: true
+#   true | false
 BreakConstructorInitializers: BeforeComma
+#   BeforeColon | BeforeComma | AfterColon   (newer than 18 also: AfterComma)
+PackConstructorInitializers: Never         # one member initializer per line
+#   Never | BinPack | CurrentLine | NextLine | NextLineOnly
+BreakInheritanceList: BeforeComma
+#   BeforeColon | BeforeComma | AfterColon | AfterComma
+BreakBeforeConceptDeclarations: Always
+#   Never | Allowed | Always
+RequiresClausePosition: OwnLine
+#   OwnLine | WithPreceding | WithFollowing | SingleLine   (newer than 18 also: OwnLineWithBrace)
+BreakStringLiterals: true
+#   true | false
+
+# --- Blank lines ---------------------------------------------------------------
+MaxEmptyLinesToKeep: 1
+KeepEmptyLinesAtTheStartOfBlocks: false
+#   true | false
+SeparateDefinitionBlocks: Always           # blank line between definitions
+#   Leave | Always | Never
+EmptyLineBeforeAccessModifier: LogicalBlock
+#   Never | Leave | LogicalBlock | Always
+EmptyLineAfterAccessModifier: Never
+#   Never | Leave | Always
+InsertNewlineAtEOF: true
+#   true | false
+
+# --- Pointers, references, qualifiers ------------------------------------------
+PointerAlignment: Left            # `int* p`, `const Slide& s`
+#   Left | Right | Middle
+ReferenceAlignment: Pointer
+#   Pointer | Left | Right | Middle
+DerivePointerAlignment: false
+#   true | false
+QualifierAlignment: Right         # we write `const T&`; not auto-rewritten
+#   Leave | Left | Right | Custom   (Custom also needs a QualifierOrder list)
+
+# --- Spacing -------------------------------------------------------------------
+SpaceBeforeParens: ControlStatements
+#   Never | ControlStatements | ControlStatementsExceptControlMacros | NonEmptyParentheses | Always | Custom
+SpaceAfterCStyleCast: false
+#   true | false
+SpaceAfterTemplateKeyword: true
+#   true | false
+SpaceBeforeCpp11BracedList: false
+SpaceBeforeRangeBasedForLoopColon: true
+#   true | false
+SpaceInEmptyBlock: false
+#   true | false
+SpacesInAngles: Never
+#   Never | Always | Leave
+SpacesBeforeTrailingComments: 1
+Cpp11BracedListStyle: true
+
+# --- Alignment -----------------------------------------------------------------
+AlignConsecutiveAssignments: None
+#   None | Consecutive | AcrossEmptyLines | AcrossComments | AcrossEmptyLinesAndComments
+AlignConsecutiveDeclarations: None
+#   None | Consecutive | AcrossEmptyLines | AcrossComments | AcrossEmptyLinesAndComments
+AlignConsecutiveMacros: Consecutive
+#   None | Consecutive | AcrossEmptyLines | AcrossComments | AcrossEmptyLinesAndComments
+AlignEscapedNewlines: Left
+#   DontAlign | Left | Right   (newer than 18 also: LeftWithLastLine)
+AlignOperands: Align
+#   DontAlign | Align | AlignAfterOperator
+AlignTrailingComments:
+  Kind: Always
+  #   Leave | Always | Never
+  OverEmptyLines: 0
+ReflowComments: true
+#   true | false   (newer than 18: Never | IndentOnly | Always)
+
+# --- Includes and usings -------------------------------------------------------
+# Order: own header, project headers, Qt, third-party, standard library.
+SortIncludes: CaseSensitive
+#   Never | CaseSensitive | CaseInsensitive
 IncludeBlocks: Regroup
+#   Preserve | Merge | Regroup
+IncludeIsMainRegex: '(Test)?$'    # Foo.cpp / FooTest.cpp put "Foo.h" first
+IncludeCategories:
+  - Regex: '^"'                    # project headers: "present/core/Slide.h"
+    Priority: 2
+  - Regex: '^<Q[A-Za-z0-9]*>$'     # Qt: <QObject>, <QtGlobal>
+    Priority: 3
+  - Regex: '^<(gtest|gmock)/'      # GoogleTest / GoogleMock
+    Priority: 4
+  - Regex: '^<[a-z_]+\.h>$'        # other third-party headers: <httplib.h>
+    Priority: 4
+  - Regex: '^<[a-z_]+>$'           # C++ standard library: <memory>, <thread>
+    Priority: 5
+SortUsingDeclarations: LexicographicNumeric
+#   Never | Lexicographic | LexicographicNumeric
+
+# --- Qt-aware macros -----------------------------------------------------------
+StatementAttributeLikeMacros: [emit, Q_EMIT]   # `emit sig();` is a statement, not a type
+ForEachMacros: [foreach, Q_FOREACH]

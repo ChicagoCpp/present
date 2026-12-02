@@ -4,7 +4,7 @@
 
 namespace present::core {
 class SlideNavigator;
-}
+} // namespace present::core
 
 namespace present::remote {
 

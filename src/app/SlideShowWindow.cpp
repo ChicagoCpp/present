@@ -5,25 +5,27 @@
 #include <QQuickItem>
 #include <QScreen>
 
-namespace present::app {
+namespace present::app
+{
+	SlideShowWindow::SlideShowWindow(core::SlideNavigator* navigator)
+	{
+		setTitle(QStringLiteral("present: slide show"));
+		setResizeMode(QQuickView::SizeRootObjectToView);
+		loadFromModule("Present.Ui", "SlideShow");
+		if (status() == QQuickView::Error || !rootObject())
+		{
+			qFatal("Failed to load SlideShow.qml");
+		}
+		rootObject()->setProperty("navigator", QVariant::fromValue<QObject*>(navigator));
+		// QML emits exitRequested() on Esc; hide the window (it is reused next time).
+		connect(rootObject(), SIGNAL(exitRequested()), this, SLOT(close()));
+	}
 
-SlideShowWindow::SlideShowWindow(core::SlideNavigator* navigator) {
-    setTitle(QStringLiteral("present: slide show"));
-    setResizeMode(QQuickView::SizeRootObjectToView);
-    loadFromModule("Present.Ui", "SlideShow");
-    if (status() == QQuickView::Error || !rootObject()) {
-        qFatal("Failed to load SlideShow.qml");
-    }
-    rootObject()->setProperty("navigator", QVariant::fromValue<QObject*>(navigator));
-    // QML emits exitRequested() on Esc; hide the window (it is reused next time).
-    connect(rootObject(), SIGNAL(exitRequested()), this, SLOT(close()));
-}
-
-void SlideShowWindow::showOn(QScreen* screen) {
-    setScreen(screen);
-    setGeometry(screen->geometry());
-    showFullScreen();
-    requestActivate();
-}
-
+	void SlideShowWindow::showOn(QScreen* screen)
+	{
+		setScreen(screen);
+		setGeometry(screen->geometry());
+		showFullScreen();
+		requestActivate();
+	}
 } // namespace present::app

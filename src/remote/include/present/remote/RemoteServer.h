@@ -16,11 +16,11 @@ class QWebSocketServer;
 
 namespace httplib {
 class Server;
-}
+} // namespace httplib
 
 namespace present::core {
 class SlideNavigator;
-}
+} // namespace present::core
 
 namespace present::remote {
 

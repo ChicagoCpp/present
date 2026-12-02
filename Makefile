@@ -7,15 +7,19 @@
 
 .DEFAULT_GOAL := help
 .PHONY: help deps deps-install configure build build-debug build-release \
-        test test-release run run-debug run-release clean distclean format
+        test test-release run run-debug run-release clean distclean format \
+        format-check check-clang-format
 
 PYTHON ?= python3
 BUILD  := build
 APP    := present
 
-# Prefer CMake/Ninja installed by `make deps-install` into .venv, if present.
-ifneq ($(wildcard .venv/bin),)
+# Fall back to CMake/Ninja from `make deps-install` (.venv) only when they aren't
+# installed system-wide, so make and VS Code use the same CMake on a build tree.
+ifeq ($(shell command -v cmake),)
+ifneq ($(wildcard .venv/bin/cmake),)
 export PATH := $(CURDIR)/.venv/bin:$(PATH)
+endif
 endif
 
 ifeq ($(shell uname -s),Darwin)
@@ -76,6 +80,14 @@ clean: ## Delete all build trees
 distclean: clean ## Also delete .venv and local.cmake (does not touch ~/Qt)
 	rm -rf .venv local.cmake
 
-format: ## Format all C++ sources with clang-format
-	@command -v clang-format >/dev/null || { echo "clang-format not found (apt/brew install clang-format)"; exit 1; }
-	find src tests \( -name '*.cpp' -o -name '*.h' \) -print0 | xargs -0 clang-format -i
+CLANG_FORMAT ?= clang-format
+FORMAT_FILES = find src tests \( -name '*.cpp' -o -name '*.h' \) -print0
+
+check-clang-format:
+	@command -v $(CLANG_FORMAT) >/dev/null || { echo "clang-format >= 18 not found (apt/brew install clang-format, or: pip install clang-format)"; exit 1; }
+
+format: check-clang-format ## Format all C++ sources with clang-format (>= 18)
+	$(FORMAT_FILES) | xargs -0 $(CLANG_FORMAT) -i
+
+format-check: check-clang-format ## Fail if any C++ source is not clang-formatted
+	$(FORMAT_FILES) | xargs -0 $(CLANG_FORMAT) --dry-run --Werror
