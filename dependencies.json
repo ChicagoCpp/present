@@ -11,10 +11,12 @@
       "Qml",
       "Quick",
       "QuickWidgets",
-      "WebSockets"
+      "WebSockets",
+      "Multimedia"
     ],
     "aqt_modules": [
       "qtwebsockets",
+      "qtmultimedia",
       "qttasktree"
     ],
     "$comment": "aqt_modules: Qt add-on modules setup_deps.py downloads. qttasktree only silences a Qt >= 6.12 CMake warning (QmlAssetDownloader plugin); modules a given Qt release lacks are skipped."

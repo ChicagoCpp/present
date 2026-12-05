@@ -88,6 +88,9 @@ CMake's `FetchContent` at configure time, pinned by version and SHA-256.
 src/core/     present_core    Document model. QtCore only, so it's unit-testable headlessly.
                                 Presentation    QAbstractListModel of Slides
                                 SlideNavigator  "which slide is current", shared by every view
+src/capture/  present_capture Live mirroring of a screen, window or screen region onto a
+                                slide (Qt Multimedia QScreenCapture / QWindowCapture). One
+                                capture session, fanned out to every view of the slide.
 src/remote/   present_remote  Audience viewing from phones/browsers on the same network:
                                 HTTP (cpp-httplib) serves a viewer page; Qt WebSockets push
                                 slide changes live. Speaker notes are never sent.
@@ -101,6 +104,26 @@ tests/        present_tests   GoogleTest + GoogleMock; one executable, each TEST
 Using the same `SlideView.qml` in the editor and in the show means what you
 edit is exactly what the audience sees.
 
+### Live capture
+
+**Slide → Add Live Capture** puts a live mirror of your desktop on the current
+slide. Hover over it and use the **⧉ Source** button (bottom-right) to pick a
+whole screen, a single window, or a region of a screen (drag out a rectangle).
+This works in the editor and during the full-screen show, so you can switch
+what you're showing without leaving the deck.
+
+| Platform | Screen | Window | Region |
+|---|---|---|---|
+| Windows | ✅ | ✅ | ✅ |
+| macOS | ✅ | ✅ | ✅ (needs the Screen Recording permission) |
+| Linux (X11) | ✅ | ✅ | ✅ |
+| Linux (Wayland) | depends on Qt / portal | ❌ | ❌ (see [docs/future.md](docs/future.md)) |
+
+Verified so far on Linux (X11); the Windows and macOS entries are what Qt
+Multimedia documents and still need confirming on real machines.
+
+Remote viewers see a still of the capture, refreshed once a second.
+
 ### Remote viewing
 
 **Show → Start Remote Viewing** starts the servers, and the status bar shows
@@ -109,6 +132,9 @@ the URL(s) audience members can open on the same Wi-Fi, e.g.
 first time.
 
 ## Contributing
+
+Ideas that are planned but deliberately postponed live in
+[docs/future.md](docs/future.md); add to it when you find one.
 
 - Run `make test` before pushing. CI runs the same tests on all three OSes, with
   warnings treated as errors (`-DPRESENT_WARNINGS_AS_ERRORS=ON`). Do the same

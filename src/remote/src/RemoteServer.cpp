@@ -4,6 +4,7 @@
 #include "present/remote/SlideState.h"
 #include "present/remote/ViewerPage.h"
 
+#include <QBuffer>
 #include <QNetworkInterface>
 #include <QWebSocket>
 #include <QWebSocketServer>
@@ -51,6 +52,15 @@ bool RemoteServer::start(const QHostAddress& address, quint16 httpPort, quint16 
     m_http->Get("/api/state", [this](const httplib::Request&, httplib::Response& res) {
         std::lock_guard lock(m_stateMutex);
         res.set_content(m_stateJson.toStdString(), "application/json");
+    });
+    m_http->Get("/api/capture.jpg", [this](const httplib::Request&, httplib::Response& res) {
+        std::lock_guard lock(m_stateMutex);
+        if (m_captureJpeg.isEmpty()) {
+            res.status = 404;
+            return;
+        }
+        res.set_header("Cache-Control", "no-store");
+        res.set_content(m_captureJpeg.toStdString(), "image/jpeg");
     });
 
     const std::string host = address.toString().toStdString();
@@ -158,7 +168,7 @@ void RemoteServer::publishState() {
     if (!m_navigator) {
         return;
     }
-    const QByteArray json = slideStateJson(*m_navigator);
+    const QByteArray json = slideStateJson(*m_navigator, captureVersion());
     {
         std::lock_guard lock(m_stateMutex);
         m_stateJson = json;
@@ -167,6 +177,35 @@ void RemoteServer::publishState() {
     for (QWebSocket* client : std::as_const(m_clients)) {
         client->sendTextMessage(message);
     }
+}
+
+void RemoteServer::setCaptureImage(const QImage& image) {
+    QByteArray jpeg;
+    if (!image.isNull()) {
+        // Phones don't need more than this; keeps each update small.
+        const QImage scaled =
+            image.width() > 1280 ? image.scaledToWidth(1280, Qt::SmoothTransformation) : image;
+        QBuffer buffer(&jpeg);
+        buffer.open(QIODevice::WriteOnly);
+        if (!scaled.save(&buffer, "JPEG", 80)) {
+            qWarning("RemoteServer: JPEG encoding failed (is the qjpeg plugin available?)");
+            jpeg.clear();
+        }
+    }
+    {
+        std::lock_guard lock(m_stateMutex);
+        if (jpeg.isEmpty() && m_captureJpeg.isEmpty()) {
+            return; // nothing shown before or now: no need to notify viewers
+        }
+        m_captureJpeg = jpeg;
+        ++m_captureVersion;
+    }
+    publishState();
+}
+
+int RemoteServer::captureVersion() const {
+    std::lock_guard lock(m_stateMutex);
+    return m_captureJpeg.isEmpty() ? 0 : m_captureVersion;
 }
 
 } // namespace present::remote

@@ -7,6 +7,10 @@ Rectangle {
 
     // A present::core::SlideNavigator, set from C++.
     property QtObject navigator: null
+    // A present::capture::CaptureManager, set from C++ (optional).
+    property QtObject capture: null
+
+    readonly property bool showsCapture: navigator !== null && navigator.hasScreenCapture
 
     readonly property int pageWidth: 1920
     readonly property int pageHeight: 1080
@@ -36,13 +40,25 @@ Rectangle {
                 textFormat: Text.PlainText
             }
             Text {
-                width: parent.width
+                // Leave the right side to the live capture when the slide has one.
+                width: root.showsCapture ? parent.width * 0.4 : parent.width
                 text: root.navigator ? root.navigator.body : ""
                 font.pixelSize: 56
                 color: "#333333"
                 wrapMode: Text.Wrap
                 textFormat: Text.PlainText
             }
+        }
+
+        LiveCapture {
+            visible: root.showsCapture
+            capture: root.capture
+            description: root.navigator ? root.navigator.screenCaptureDescription : ""
+            anchors.right: parent.right
+            anchors.rightMargin: 120
+            y: 330
+            width: 940
+            height: 630
         }
 
         Text {

@@ -9,6 +9,11 @@ namespace present::core
 	class SlideNavigator;
 } // namespace present::core
 
+namespace present::capture
+{
+	class CaptureManager;
+} // namespace present::capture
+
 namespace present::app
 {
 	/// The full-screen presentation output: a separate top-level Qt Quick window
@@ -18,7 +23,7 @@ namespace present::app
 		Q_OBJECT
 
 	public:
-		explicit SlideShowWindow(core::SlideNavigator* navigator);
+		SlideShowWindow(core::SlideNavigator* navigator, capture::CaptureManager* capture);
 
 		void showOn(QScreen* screen);
 	};

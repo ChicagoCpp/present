@@ -1,6 +1,8 @@
 #include "MainWindow.h"
 
+#include "RegionSelector.h"
 #include "SlideShowWindow.h"
+#include "present/capture/CaptureManager.h"
 #include "present/core/Presentation.h"
 #include "present/core/SlideNavigator.h"
 #include "present/remote/RemoteServer.h"
@@ -31,6 +33,7 @@ namespace present::app
 		, m_presentation(presentation)
 		, m_navigator(new core::SlideNavigator(presentation, this))
 		, m_remote(new remote::RemoteServer(m_navigator, this))
+		, m_capture(new capture::CaptureManager(presentation, m_navigator, this))
 	{
 		setWindowTitle(QStringLiteral("present"));
 		createCanvas();
@@ -43,6 +46,11 @@ namespace present::app
 		connect(
 			m_navigator, &core::SlideNavigator::currentChanged, this,
 			&MainWindow::syncEditorsFromCurrentSlide);
+		// Remote viewers get capture stills (on slide load, then 1/second).
+		connect(m_capture, &capture::CaptureManager::snapshot, m_remote, &remote::RemoteServer::setCaptureImage);
+		connect(
+			m_capture, &capture::CaptureManager::regionSelectionRequested, this,
+			&MainWindow::selectCaptureRegion);
 		syncEditorsFromCurrentSlide();
 	}
 
@@ -68,6 +76,7 @@ namespace present::app
 		}
 		m_canvas->rootObject()->setProperty(
 			"navigator", QVariant::fromValue<QObject*>(m_navigator));
+		m_canvas->rootObject()->setProperty("capture", QVariant::fromValue<QObject*>(m_capture));
 		setCentralWidget(m_canvas);
 	}
 
@@ -131,6 +140,12 @@ namespace present::app
 		QAction* add = slideMenu->addAction(tr("&New Slide"), this, &MainWindow::addSlide);
 		add->setShortcut(QKeySequence(Qt::CTRL | Qt::Key_M));
 		QAction* remove = slideMenu->addAction(tr("&Delete Slide"), this, &MainWindow::deleteSlide);
+		slideMenu->addSeparator();
+		m_addCapture = slideMenu->addAction(
+			tr("Add &Live Capture"), m_capture, &capture::CaptureManager::addToCurrentSlide);
+		m_removeCapture = slideMenu->addAction(
+			tr("Remove Li&ve Capture"), m_capture,
+			&capture::CaptureManager::removeFromCurrentSlide);
 
 		QMenu* showMenu = menuBar()->addMenu(tr("S&how"));
 		QAction* start =
@@ -156,6 +171,7 @@ namespace present::app
 		toolbar->setObjectName(QStringLiteral("mainToolbar"));
 		toolbar->addAction(add);
 		toolbar->addAction(remove);
+		toolbar->addAction(m_addCapture);
 		toolbar->addSeparator();
 		toolbar->addAction(start);
 		toolbar->addAction(remote);
@@ -182,6 +198,8 @@ namespace present::app
 		m_titleEdit->setEnabled(enabled);
 		m_bodyEdit->setEnabled(enabled);
 		m_notesEdit->setEnabled(enabled);
+		m_addCapture->setEnabled(enabled && !m_navigator->hasScreenCapture());
+		m_removeCapture->setEnabled(m_navigator->hasScreenCapture());
 
 		QModelIndex const index = m_presentation->index(m_navigator->currentIndex());
 		if (m_slideList->currentIndex() != index)
@@ -197,17 +215,22 @@ namespace present::app
 		{
 			return;
 		}
-		m_presentation->setSlide(
-			m_navigator->currentIndex(), {.title = m_titleEdit->text(),
-										  .body = m_bodyEdit->toPlainText(),
-										  .notes = m_notesEdit->toPlainText()});
+		// Update only the fields these editors own; keep the rest of the slide
+		// (subtitle, live capture, ...) as it is.
+		core::Slide slide = m_navigator->currentSlide();
+		slide.title = m_titleEdit->text();
+		slide.body = m_bodyEdit->toPlainText();
+		slide.notes = m_notesEdit->toPlainText();
+		m_presentation->setSlide(m_navigator->currentIndex(), slide);
 	}
 
 	void MainWindow::addSlide()
 	{
 		int const at =
 			m_navigator->hasCurrent() ? m_navigator->currentIndex() + 1 : m_presentation->count();
-		m_presentation->insertSlide(at, {.title = tr("New slide"), .body = {}, .notes = {}});
+		core::Slide slide;
+		slide.title = tr("New slide");
+		m_presentation->insertSlide(at, slide);
 		m_navigator->setCurrentIndex(at);
 		m_titleEdit->setFocus();
 		m_titleEdit->selectAll();
@@ -229,7 +252,7 @@ namespace present::app
 		}
 		if (!m_slideShow)
 		{
-			m_slideShow = new SlideShowWindow(m_navigator);
+			m_slideShow = new SlideShowWindow(m_navigator, m_capture);
 		}
 		// Prefer a screen other than the one the editor is on (i.e. the projector).
 		QScreen* target = screen();
@@ -263,5 +286,27 @@ namespace present::app
 			urls << url.toString();
 		}
 		m_remoteStatus->setText(tr("Audience URL: %1").arg(urls.join(QStringLiteral("  |  "))));
+	}
+
+	void MainWindow::selectCaptureRegion(QString const& screenName)
+	{
+		QScreen* target = nullptr;
+		for (QScreen* s : QGuiApplication::screens())
+		{
+			if (s->name() == screenName)
+			{
+				target = s;
+			}
+		}
+		if (!target)
+		{
+			return;
+		}
+		auto* selector = new RegionSelector(target);
+		connect(
+			selector, &RegionSelector::selected, m_capture,
+			[this, screenName](QRect const& region) { m_capture->useRegion(screenName, region); });
+		selector->showFullScreen();
+		selector->activateWindow();
 	}
 } // namespace present::app

@@ -1,32 +1,43 @@
 #include "MainWindow.h"
 #include "present/core/Presentation.h"
+#include "present/core/ScreenCapture.h"
 
 #include <QApplication>
 
 namespace
 {
-
-	void addSampleSlides(present::core::Presentation& deck)
+	void addRobsPresentation(present::core::Presentation& deck)
 	{
+		// Title
 		deck.appendSlide(
-			{.title = QStringLiteral("Welcome to present"),
-			 .body = QStringLiteral("A cross-platform slide-show tool built with C++ and Qt."),
-			 .notes = QStringLiteral("Introduce yourself. Press F5 to start the show.")});
+			{
+				.title = QStringLiteral("Presenter's Present"),
+				.subtitle = QStringLiteral("Presently Presenting Presentation Program, present, In C++"),
+			 	.notes = QStringLiteral("")
+			}
+		);
+		// Motivation
+		// Created slide-ware several times over the years
+		// Running these sessions, I toil over how to accomodate the myriad setups people have, when nothing integrates as I need it to.
+		// People are often asking for projects they can help out in to build their resumes, learn some new tricks, etc.
+		// Was at CppCon, noticing how naive slides can be
+		// It's embarassing that software developers struggle with software meant to share ideas
 		deck.appendSlide(
-			{.title = QStringLiteral("Widgets + Qt Quick"),
-			 .body = QStringLiteral(
-				 "The editor uses Qt Widgets.\n"
-				 "Slides are rendered with Qt Quick, in the editor "
-				 "and in the full-screen show."),
-			 .notes = QStringLiteral("Same SlideView.qml in both places.")});
-		deck.appendSlide(
-			{.title = QStringLiteral("Follow along on your phone"),
-			 .body = QStringLiteral(
-				 "Show > Start Remote Viewing, then open the URL "
-				 "shown in the status bar."),
-			 .notes = QStringLiteral("Phones must be on the same network.")});
+			{
+				.entranceTransition = {},
+				.title = QStringLiteral(""),
+				.subtitle = QStringLiteral(""),
+			 	.body = QStringLiteral(""),
+			 	.notes = QStringLiteral(""),
+				.screenCapture = present::core::ScreenCapture{}
+			}
+		);
+		// Processing pipeline
+		// Audio composition
+		// Screen grabbing
+		// Plugins
+		// 
 	}
-
 } // namespace
 
 int main(int argc, char* argv[])
@@ -36,7 +47,7 @@ int main(int argc, char* argv[])
 	QApplication::setApplicationVersion(QStringLiteral(PRESENT_VERSION));
 
 	present::core::Presentation deck;
-	addSampleSlides(deck);
+	addRobsPresentation(deck);
 
 	present::app::MainWindow window(&deck);
 	window.resize(1280, 800);

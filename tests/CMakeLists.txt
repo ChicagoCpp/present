@@ -5,6 +5,7 @@ add_executable(present_tests
     main.cpp
     TestHelpers.h
     core/PresentationTest.cpp
+    core/ScreenCaptureTest.cpp
     core/SlideNavigatorTest.cpp
     remote/SlideStateTest.cpp
     remote/RemoteServerTest.cpp
@@ -30,4 +31,9 @@ present_enable_warnings(present_tests)
 include(GoogleTest)
 # PRE_TEST: discover tests when ctest runs rather than at build time, so a
 # missing runtime DLL shows up as a test failure, not a broken build.
-gtest_discover_tests(present_tests DISCOVERY_MODE PRE_TEST)
+# QT_PLUGIN_PATH: lets tests load Qt plugins (e.g. the JPEG writer) from the
+# Qt install. Needed on Windows, where Qt's DLLs are copied next to the test
+# executable and Qt would otherwise look for plugins there.
+gtest_discover_tests(present_tests
+    DISCOVERY_MODE PRE_TEST
+    PROPERTIES ENVIRONMENT "QT_PLUGIN_PATH=${QT6_INSTALL_PREFIX}/${QT6_INSTALL_PLUGINS}")

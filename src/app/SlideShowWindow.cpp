@@ -1,5 +1,6 @@
 #include "SlideShowWindow.h"
 
+#include "present/capture/CaptureManager.h"
 #include "present/core/SlideNavigator.h"
 
 #include <QQuickItem>
@@ -7,7 +8,8 @@
 
 namespace present::app
 {
-	SlideShowWindow::SlideShowWindow(core::SlideNavigator* navigator)
+	SlideShowWindow::SlideShowWindow(
+		core::SlideNavigator* navigator, capture::CaptureManager* capture)
 	{
 		setTitle(QStringLiteral("present: slide show"));
 		setResizeMode(QQuickView::SizeRootObjectToView);
@@ -17,6 +19,7 @@ namespace present::app
 			qFatal("Failed to load SlideShow.qml");
 		}
 		rootObject()->setProperty("navigator", QVariant::fromValue<QObject*>(navigator));
+		rootObject()->setProperty("capture", QVariant::fromValue<QObject*>(capture));
 		// QML emits exitRequested() on Esc; hide the window (it is reused next time).
 		connect(rootObject(), SIGNAL(exitRequested()), this, SLOT(close()));
 	}

@@ -55,6 +55,15 @@ QString SlideNavigator::notes() const {
     return currentSlide().notes;
 }
 
+bool SlideNavigator::hasScreenCapture() const {
+    return currentSlide().screenCapture.has_value();
+}
+
+QString SlideNavigator::screenCaptureDescription() const {
+    auto const capture = currentSlide().screenCapture;
+    return capture ? describe(*capture) : QString();
+}
+
 void SlideNavigator::setCurrentIndex(int index) {
     if (count() == 0) {
         return;

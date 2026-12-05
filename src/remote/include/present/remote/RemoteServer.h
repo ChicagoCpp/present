@@ -2,6 +2,7 @@
 
 #include <QByteArray>
 #include <QHostAddress>
+#include <QImage>
 #include <QList>
 #include <QObject>
 #include <QPointer>
@@ -51,6 +52,12 @@ public:
     /// URLs an audience member could open, one per usable network address.
     QList<QUrl> viewerUrls() const;
 
+    /// The still shown in place of the slide's live capture. Encoded as JPEG,
+    /// served at /api/capture.jpg, and announced to viewers via the state's
+    /// captureVersion. A null image clears it.
+    void setCaptureImage(const QImage& image);
+    int captureVersion() const;
+
 signals:
     void clientCountChanged(int count);
 
@@ -68,7 +75,9 @@ private:
     quint16 m_httpPort = 0;
 
     mutable std::mutex m_stateMutex;
-    QByteArray m_stateJson; ///< guarded by m_stateMutex; read by the HTTP thread
+    QByteArray m_stateJson;   ///< guarded by m_stateMutex; read by the HTTP thread
+    QByteArray m_captureJpeg; ///< guarded by m_stateMutex; read by the HTTP thread
+    int m_captureVersion = 0; ///< guarded by m_stateMutex
 };
 
 } // namespace present::remote

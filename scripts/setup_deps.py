@@ -162,6 +162,8 @@ LINUX_PACKAGES = {
             "libxkbcommon-x11-0", "libxcb-cursor0", "libxcb-icccm4", "libxcb-image0",
             "libxcb-keysyms1", "libxcb-randr0", "libxcb-render-util0", "libxcb-shape0",
             "libxcb-xinerama0", "libxcb-xkb1", "libwayland-cursor0", "libdbus-1-3",
+            # Qt Multimedia (screen/window capture via its FFmpeg backend)
+            "libxrandr2", "libxext6", "libpulse0",
         ],
     },
     "dnf": {
@@ -171,6 +173,7 @@ LINUX_PACKAGES = {
             "mesa-libGL-devel", "mesa-libEGL-devel", "libxkbcommon-devel", "fontconfig-devel",
             "libxkbcommon-x11", "xcb-util-cursor", "xcb-util-wm", "xcb-util-image",
             "xcb-util-keysyms", "xcb-util-renderutil", "dbus-libs",
+            "libXrandr", "libXext", "pulseaudio-libs",
         ],
     },
     "pacman": {
@@ -179,6 +182,7 @@ LINUX_PACKAGES = {
             "base-devel", "cmake", "ninja", "gdb", "libglvnd", "libxkbcommon",
             "libxkbcommon-x11", "fontconfig", "xcb-util-cursor", "xcb-util-wm",
             "xcb-util-image", "xcb-util-keysyms", "xcb-util-renderutil",
+            "libxrandr", "libxext", "libpulse",
         ],
     },
 }

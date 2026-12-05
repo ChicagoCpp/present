@@ -2,6 +2,7 @@
 
 #include <QMainWindow>
 
+class QAction;
 class QLabel;
 class QLineEdit;
 class QListView;
@@ -13,6 +14,11 @@ namespace present::core
 	class Presentation;
 	class SlideNavigator;
 } // namespace present::core
+
+namespace present::capture
+{
+	class CaptureManager;
+} // namespace present::capture
 
 namespace present::remote
 {
@@ -44,10 +50,12 @@ namespace present::app
 		void deleteSlide();
 		void startSlideShow();
 		void toggleRemoteViewing(bool enabled);
+		void selectCaptureRegion(QString const& screenName);
 
 		core::Presentation* m_presentation;
 		core::SlideNavigator* m_navigator;
 		remote::RemoteServer* m_remote;
+		capture::CaptureManager* m_capture;
 		SlideShowWindow* m_slideShow = nullptr;
 
 		QQuickWidget* m_canvas = nullptr;
@@ -56,6 +64,8 @@ namespace present::app
 		QPlainTextEdit* m_bodyEdit = nullptr;
 		QPlainTextEdit* m_notesEdit = nullptr;
 		QLabel* m_remoteStatus = nullptr;
+		QAction* m_addCapture = nullptr;
+		QAction* m_removeCapture = nullptr;
 		bool m_syncing = false; ///< true while we push model -> editors, to ignore the echo
 	};
 } // namespace present::app

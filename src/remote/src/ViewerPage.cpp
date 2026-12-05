@@ -22,11 +22,20 @@ constexpr const char* kTemplate = R"HTML(<!doctype html>
   p  { margin: 0; font-size: clamp(0.9rem, 2.6vw, 1.8rem); white-space: pre-wrap; }
   .meta { position: absolute; right: 3%; bottom: 3%; color: #777; font-size: clamp(0.7rem, 1.6vw, 1rem); }
   .status { position: fixed; top: 8px; left: 8px; color: #aaa; font-size: 0.8rem; }
+  .content { flex: 1; min-height: 0; display: flex; gap: 4%; }
+  .content p { flex: 1; }
+  .capture { flex: 0 0 55%; display: none; align-items: center; justify-content: center;
+             background: #eef0f3; border: 2px solid #c5cad3; color: #6b7280; overflow: hidden;
+             font-size: clamp(0.7rem, 1.6vw, 1rem); }
+  .capture.on { display: flex; }
+  .capture img { max-width: 100%; max-height: 100%; object-fit: contain; }
 </style>
 </head>
 <body>
 <div class="status" id="status">connecting...</div>
-<div class="slide"><h1 id="title">Waiting for the presenter...</h1><p id="body"></p><div class="meta" id="meta"></div></div>
+<div class="slide"><h1 id="title">Waiting for the presenter...</h1>
+  <div class="content"><p id="body"></p><div class="capture" id="capture"><span id="captureText">Live capture</span><img id="captureImg" alt="" hidden></div></div>
+  <div class="meta" id="meta"></div></div>
 <script>
   const WS_PORT = @WS_PORT@;
   const $ = (id) => document.getElementById(id);
@@ -35,6 +44,17 @@ constexpr const char* kTemplate = R"HTML(<!doctype html>
     $("title").textContent = s.title || "";
     $("body").textContent = s.body || "";
     $("meta").textContent = s.count > 0 ? `${s.index + 1} / ${s.count}` : "";
+    // Live capture: the presenter's app publishes a still on slide load and
+    // then once a second; captureVersion changes each time.
+    $("capture").classList.toggle("on", !!s.capture);
+    const img = $("captureImg");
+    const hasImage = s.capture && s.captureVersion > 0;
+    if (hasImage && img.dataset.version !== String(s.captureVersion)) {
+      img.dataset.version = String(s.captureVersion);
+      img.src = `/api/capture.jpg?v=${s.captureVersion}`;
+    }
+    img.hidden = !hasImage;
+    $("captureText").hidden = hasImage;
   }
   function connect() {
     const ws = new WebSocket(`ws://${location.hostname}:${WS_PORT}`);

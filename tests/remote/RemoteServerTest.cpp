@@ -5,6 +5,7 @@
 #include "present/core/Presentation.h"
 #include "present/core/SlideNavigator.h"
 
+#include <QImage>
 #include <QJsonDocument>
 #include <QJsonObject>
 #include <QWebSocket>
@@ -83,4 +84,48 @@ TEST_F(RemoteServerTest, StopReleasesPorts) {
     EXPECT_FALSE(httplib::Client("127.0.0.1", port).Get("/")) << "HTTP should be down after stop()";
     // Restarting on the same port proves it was released.
     EXPECT_TRUE(server.start(QHostAddress::LocalHost, port));
+}
+
+TEST_F(RemoteServerTest, ServesCaptureStillAndAnnouncesVersion)
+{
+	// Give the current slide a capture element; snapshots only matter then.
+	core::Slide slide = deck.slide(0);
+	slide.screenCapture = core::ScreenCapture{};
+	deck.setSlide(0, slide);
+
+	EXPECT_EQ(http().Get("/api/capture.jpg")->status, 404) << "no still yet";
+
+	QImage image(64, 48, QImage::Format_RGB32);
+	image.fill(Qt::red);
+	server.setCaptureImage(image);
+
+	auto res = http().Get("/api/capture.jpg");
+	ASSERT_TRUE(res);
+	ASSERT_EQ(res->status, 200);
+	EXPECT_EQ(res->get_header_value("Content-Type"), "image/jpeg");
+	ASSERT_GE(res->body.size(), 2u);
+	EXPECT_EQ(static_cast<unsigned char>(res->body[0]), 0xFF); // JPEG magic
+	EXPECT_EQ(static_cast<unsigned char>(res->body[1]), 0xD8);
+
+	auto state = QJsonDocument::fromJson(QByteArray::fromStdString(http().Get("/api/state")->body))
+					 .object();
+	EXPECT_TRUE(state["capture"].toBool());
+	int const firstVersion = state["captureVersion"].toInt();
+	EXPECT_GT(firstVersion, 0);
+
+	server.setCaptureImage(image); // the once-a-second refresh
+	state = QJsonDocument::fromJson(QByteArray::fromStdString(http().Get("/api/state")->body))
+				.object();
+	EXPECT_GT(state["captureVersion"].toInt(), firstVersion);
+
+	server.setCaptureImage({}); // slide without a running capture
+	EXPECT_EQ(http().Get("/api/capture.jpg")->status, 404);
+}
+
+TEST_F(RemoteServerTest, StateReportsNoCaptureForPlainSlides)
+{
+	auto const state =
+		QJsonDocument::fromJson(QByteArray::fromStdString(http().Get("/api/state")->body)).object();
+	EXPECT_FALSE(state["capture"].toBool());
+	EXPECT_EQ(state["captureVersion"].toInt(), 0);
 }

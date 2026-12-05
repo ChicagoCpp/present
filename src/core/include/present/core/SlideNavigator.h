@@ -21,6 +21,8 @@ class SlideNavigator : public QObject {
     Q_PROPERTY(QString title READ title NOTIFY currentChanged)
     Q_PROPERTY(QString body READ body NOTIFY currentChanged)
     Q_PROPERTY(QString notes READ notes NOTIFY currentChanged)
+    Q_PROPERTY(bool hasScreenCapture READ hasScreenCapture NOTIFY currentChanged)
+    Q_PROPERTY(QString screenCaptureDescription READ screenCaptureDescription NOTIFY currentChanged)
 
 public:
     explicit SlideNavigator(Presentation* presentation, QObject* parent = nullptr);
@@ -37,6 +39,8 @@ public:
     QString title() const;
     QString body() const;
     QString notes() const;
+    bool hasScreenCapture() const;
+    QString screenCaptureDescription() const;
 
 public slots:
     void setCurrentIndex(int index);

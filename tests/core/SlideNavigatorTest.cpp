@@ -109,3 +109,21 @@ TEST_F(SlideNavigatorTest, EditingCurrentSlideNotifies) {
     deck.setSlide(2, slide("C2")); // not the current slide
     EXPECT_EQ(changes, 1);
 }
+
+TEST_F(SlideNavigatorTest, ExposesCurrentSlidesScreenCapture)
+{
+	EXPECT_FALSE(nav.hasScreenCapture());
+	EXPECT_EQ(nav.screenCaptureDescription(), "");
+
+	Slide withCapture = deck.slide(0);
+	withCapture.screenCapture = present::core::ScreenCapture{
+		.kind = present::core::ScreenCapture::Kind::Window, .windowTitle = "Terminal"};
+	changes = 0;
+	deck.setSlide(0, withCapture);
+
+	EXPECT_EQ(changes, 1);
+	EXPECT_TRUE(nav.hasScreenCapture());
+	EXPECT_EQ(nav.screenCaptureDescription(), "Window: Terminal");
+	nav.next();
+	EXPECT_FALSE(nav.hasScreenCapture());
+}

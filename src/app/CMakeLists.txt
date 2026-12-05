@@ -8,6 +8,8 @@ qt_add_executable(present
     MainWindow.cpp
     SlideShowWindow.h
     SlideShowWindow.cpp
+    RegionSelector.h
+    RegionSelector.cpp
 )
 
 qt_add_qml_module(present
@@ -16,11 +18,13 @@ qt_add_qml_module(present
     QML_FILES
         qml/SlideView.qml
         qml/SlideShow.qml
+        qml/LiveCapture.qml
 )
 
 target_link_libraries(present PRIVATE
     present::core
     present::remote
+    present::capture
     Qt6::Widgets
     Qt6::Quick
     Qt6::QuickWidgets
