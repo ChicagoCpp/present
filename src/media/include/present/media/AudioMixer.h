@@ -17,8 +17,10 @@ class QIODevice;
 
 namespace present::media
 {
-	/// Mixes the presenter's microphone with the playing video's audio and plays
-	/// the result into an output device: the input side of a virtual microphone.
+	/// Mixes the presenter's microphone with the playing video's audio (and
+	/// any sound effects) and plays the result into an output device: the
+	/// input side of a virtual microphone. With no microphone and the
+	/// speakers as output, it's also how sound effects play locally.
 	///
 	/// A video-conferencing app can't use another app's *output* as a mic
 	/// directly, so the output device is the "speaker" end of a virtual cable
@@ -65,6 +67,10 @@ namespace present::media
 	public slots:
 		/// Feed decoded video audio (connect VideoPlayer::audioBuffer here).
 		void addMediaAudio(QAudioBuffer const& buffer);
+		/// Plays a sound effect into the mix, over whatever else is playing
+		/// (SoundEffects calls this), at `gain` times the media level. Does
+		/// nothing unless running.
+		void playClip(present::media::Clip const& clip, float gain);
 
 	signals:
 		void runningChanged();
@@ -95,6 +101,7 @@ namespace present::media
 		StereoConverter m_outputConverter;
 		FrameFifo m_mic;
 		FrameFifo m_media;
+		Voices m_effects; ///< sound effects playing
 		QByteArray m_pending; ///< converted output the device couldn't take yet
 		std::vector<float> m_scratch;
 		std::vector<float> m_mix;

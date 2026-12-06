@@ -192,6 +192,43 @@ namespace present::media
 		m_readSample = 0;
 	}
 
+	// ------------------------------------------------------------------ Voices
+
+	void Voices::add(Clip clip, float gain)
+	{
+		if (clip && !clip->empty())
+		{
+			m_voices.push_back(Voice{.clip = std::move(clip), .gain = gain});
+		}
+	}
+
+	void Voices::mixInto(float* mix, qsizetype frameCount, float gain)
+	{
+		for (Voice& voice : m_voices)
+		{
+			auto const total = qsizetype(voice.clip->size());
+			qsizetype const n = std::min(frameCount * 2, total - voice.nextSample);
+			float const* source = voice.clip->data() + voice.nextSample;
+			float const g = gain * voice.gain;
+			for (qsizetype i = 0; i < n; ++i)
+			{
+				mix[i] += g * source[i];
+			}
+			voice.nextSample += n;
+		}
+		std::erase_if(m_voices, [](Voice const& voice) { return voice.nextSample >= qsizetype(voice.clip->size()); });
+	}
+
+	qsizetype Voices::count() const
+	{
+		return qsizetype(m_voices.size());
+	}
+
+	void Voices::clear()
+	{
+		m_voices.clear();
+	}
+
 	// ------------------------------------------------------------------ helpers
 
 	float peakLevel(float const* samples, qsizetype sampleCount)

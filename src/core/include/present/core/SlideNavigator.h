@@ -49,6 +49,11 @@ class SlideNavigator : public QObject {
     ///   markers, markerColor, spacing, indent,
     ///   items: [{ text, step, level, transition: see toVariant(Transition) }]
     Q_PROPERTY(QVariantList bulletLists READ bulletLists NOTIFY lookChanged)
+    /// The current slide's impact lists (ImpactList.h), each a map with
+    ///   items: [{ x, y (its centre, page fractions), rotation (degrees),
+    ///             scale, step, transition (toVariant(Transition), the kind
+    ///             override applied), card (toVariant(ItemTemplate)) }]
+    Q_PROPERTY(QVariantList impactLists READ impactLists NOTIFY lookChanged)
     /// How the current slide comes on (Presentation::entranceTransitionFor()),
     /// as toVariant(Transition) gives it. Views play it when the presenter
     /// moves forward onto the slide.
@@ -87,6 +92,7 @@ public:
     int step() const;
     QVariantMap look() const;
     QVariantList bulletLists() const;
+    QVariantList impactLists() const;
     QVariantMap entranceTransition() const;
     QVariantMap chapter() const;
 

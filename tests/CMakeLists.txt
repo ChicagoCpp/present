@@ -7,6 +7,7 @@ add_executable(present_tests
     code/CodeListingTest.cpp
     core/BulletListTest.cpp
     core/ChapterTest.cpp
+    core/ImpactListTest.cpp
     core/InputRecordingTest.cpp
     core/PreferencesTest.cpp
     core/CodeCoreTest.cpp

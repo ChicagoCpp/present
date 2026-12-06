@@ -171,6 +171,39 @@ Transition Presentation::entranceTransitionFor(const Slide& slide) const {
     return slide.entranceTransition.value_or(templateFor(slide).transition);
 }
 
+const std::map<QString, ItemTemplate>& Presentation::itemTemplates() const {
+    return m_itemTemplates;
+}
+
+void Presentation::setItemTemplate(const QString& key, ItemTemplate itemTemplate) {
+    auto it = m_itemTemplates.find(key);
+    if (it != m_itemTemplates.end() && it->second == itemTemplate) {
+        return;
+    }
+    m_itemTemplates[key] = std::move(itemTemplate);
+    emit templatesChanged();
+}
+
+const ItemTemplate& Presentation::itemTemplateFor(const QString& key, const QString& fallbackKey) const {
+    // A plain white card with the item's text, for items whose template
+    // isn't in the deck.
+    static const ItemTemplate builtIn = [] {
+        ItemTemplate plain;
+        plain.parts = {Label{
+            .text = QStringLiteral("{text}"),
+            .bounds = {.x = 0.06, .y = 0.1, .width = 0.88, .height = 0.8},
+            .style = {.size = 40.0, .color = QStringLiteral("#1f2937"), .verticalAlign = VAlign::Center},
+        }};
+        return plain;
+    }();
+    for (const QString& candidate : {key, fallbackKey}) {
+        if (auto it = m_itemTemplates.find(candidate); it != m_itemTemplates.end()) {
+            return it->second;
+        }
+    }
+    return builtIn;
+}
+
 const Branding& Presentation::branding() const {
     return m_branding;
 }

@@ -186,6 +186,39 @@ QVariantList SlideNavigator::bulletLists() const {
     return lists;
 }
 
+QVariantList SlideNavigator::impactLists() const {
+    if (!m_presentation) {
+        return {};
+    }
+    const Slide slide = currentSlide();
+    const Branding branding = m_presentation->branding();
+    QVariantList lists;
+    for (const ImpactList& list : slide.impacts) {
+        // Scattered in cells shaped like the list's items.
+        const ItemTemplate& listLook = m_presentation->itemTemplateFor(list.templateKey);
+        const double aspect = listLook.height > 0 ? listLook.width / listLook.height : 1.0;
+        const std::vector<Placement> places = placements(list, aspect);
+        QVariantList items;
+        for (size_t i = 0; i < list.items.size(); ++i) {
+            const ImpactItem& item = list.items[i];
+            const ItemTemplate& look = m_presentation->itemTemplateFor(item.templateKey, list.templateKey);
+            Transition transition = item.transition.value_or(look.transition);
+            transition.kind = item.kind.value_or(transition.kind);
+            items.append(QVariantMap{
+                {QStringLiteral("x"), places[i].position.x()},
+                {QStringLiteral("y"), places[i].position.y()},
+                {QStringLiteral("rotation"), places[i].rotation},
+                {QStringLiteral("scale"), item.scale * list.scale},
+                {QStringLiteral("step"), item.step},
+                {QStringLiteral("transition"), toVariant(transition)},
+                {QStringLiteral("card"), toVariant(look, item.fields, branding)},
+            });
+        }
+        lists.append(QVariantMap{{QStringLiteral("items"), items}});
+    }
+    return lists;
+}
+
 int SlideNavigator::stepCountOf(int index) const {
     return m_presentation && m_presentation->isValidIndex(index)
                ? int(m_presentation->slide(index).steps().size())

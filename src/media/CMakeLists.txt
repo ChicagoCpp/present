@@ -4,10 +4,12 @@
 qt_add_library(present_media STATIC
     include/present/media/AudioDsp.h
     include/present/media/AudioMixer.h
+    include/present/media/SoundEffects.h
     include/present/media/VideoPlayer.h
     include/present/media/VirtualCamera.h
     src/AudioDsp.cpp
     src/AudioMixer.cpp
+    src/SoundEffects.cpp
     src/VideoPlayer.cpp
     src/VirtualCamera.cpp
     src/VirtualCameraBackend.h

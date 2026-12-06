@@ -291,4 +291,13 @@ namespace present::core
 		Branding const noBranding;
 		return Converter(fonts, none, noBranding).style(style);
 	}
+
+	QVariantList toVariant(
+		std::vector<Decoration> const& decorations, QString const& fallbackFontFamily, Branding const& branding)
+	{
+		SlideTemplate fonts;
+		fonts.fontFamily = fallbackFontFamily;
+		PlaceholderValues const none;
+		return Converter(fonts, none, branding).decorations(decorations);
+	}
 } // namespace present::core

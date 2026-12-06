@@ -155,6 +155,7 @@ namespace present::media
 		}
 		m_mic.clear();
 		m_media.clear();
+		m_effects.clear();
 		m_pending.clear();
 		m_micConverter.reset();
 		m_mediaConverter.reset();
@@ -194,6 +195,14 @@ namespace present::media
 		m_mediaPeak =
 			std::max(m_mediaPeak, m_mediaGain * peakLevel(m_scratch.data(), qsizetype(m_scratch.size())));
 		m_media.push(m_scratch);
+	}
+
+	void AudioMixer::playClip(Clip const& clip, float gain)
+	{
+		if (isRunning())
+		{
+			m_effects.add(clip, gain);
+		}
 	}
 
 	void AudioMixer::readMicrophone()
@@ -244,6 +253,7 @@ namespace present::media
 			m_mix.assign(size_t(frames) * kMixChannels, 0.0f);
 			m_mic.mixInto(m_mix.data(), frames, m_micGain);
 			m_media.mixInto(m_mix.data(), frames, m_mediaGain);
+			m_effects.mixInto(m_mix.data(), frames, m_mediaGain);
 			m_outputPeak = std::max(m_outputPeak, peakLevel(m_mix.data(), qsizetype(m_mix.size())));
 
 			QByteArray bytes;

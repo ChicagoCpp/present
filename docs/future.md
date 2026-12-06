@@ -140,6 +140,30 @@ could edit that short form in a text box, like the body.
 `BulletList::markers` holds marker strings per level; numbers ("1.", "a)")
 would need a marker that counts.
 
+## Impact lists
+
+Impact lists, item templates and transition sounds are in place
+(`core/ImpactList.h`, `core/ItemTemplate.h`, `media/SoundEffects`). Next:
+- **Editing in the app**: the short form in a text box, as for bullets, and
+  dragging an item to set its position (and a handle to turn it).
+- **Item templates per platform**: comment cards styled after where the
+  comments came from, kept as a small library of item templates. An
+  "avatar" picture field already works (`Picture{.location = QUrl("{avatar}")}`).
+- **Cards that grow with their text**: today a card is a fixed size and its
+  text shrinks to fit; a long comment would rather make the card taller.
+  Needs the text measured in QML and the height fed back to the layout.
+- **Importing comments**: a CSV or JSON file of comments (author, text,
+  likes, ...) turned into items, so a talk can show real feedback without
+  retyping it.
+- **Exits**: items leaving (all at once, or swept away) at a later step,
+  e.g. to clear the pile before the next point.
+- **Scatter that avoids the title and other elements**, rather than an area
+  set by hand; or a "pile" layout where each item lands near the centre on
+  top of the last.
+- **Sounds per item** in the short form (`[slam pop.wav]`), and a random
+  pick from several sounds so ten thunks don't sound identical.
+- **Remote viewers**: audience browsers don't show impact lists.
+
 ## Code listings
 
 ### Animate code between versions

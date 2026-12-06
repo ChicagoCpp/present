@@ -2,6 +2,7 @@
 
 #include "present/core/BulletList.h"
 #include "present/core/Chapter.h"
+#include "present/core/ImpactList.h"
 #include "present/core/ScreenCapture.h"
 #include "present/core/SourceCode.h"
 #include "present/core/Transition.h"
@@ -85,6 +86,7 @@ namespace present::core {
         std::optional<Video> video{}; ///< video clip, if the slide has one
         std::vector<SourceCode> code{}; ///< source code listings, in drawing order
         std::vector<BulletList> bullets{}; ///< bulleted lists, in drawing order
+        std::vector<ImpactList> impacts{}; ///< impact lists (ImpactList.h), drawn after bullets
 
         /// The slide's steps (see Steps.h): every step number its elements
         /// use, ascending, without duplicates and without 0 (the initial state).
@@ -101,6 +103,13 @@ namespace present::core {
                 for (const Bullet& bullet : list.items) {
                     if (bullet.step > 0) {
                         result.push_back(bullet.step);
+                    }
+                }
+            }
+            for (const ImpactList& list : impacts) {
+                for (const ImpactItem& item : list.items) {
+                    if (item.step > 0) {
+                        result.push_back(item.step);
                     }
                 }
             }

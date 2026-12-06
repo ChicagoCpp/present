@@ -34,6 +34,8 @@ qt_add_qml_module(present
         qml/Decoration.qml
         qml/TextBackdrop.qml
         qml/BulletListView.qml
+        qml/ImpactListView.qml
+        qml/ItemCard.qml
 )
 
 target_link_libraries(present PRIVATE

@@ -33,6 +33,7 @@ namespace present::remote
 namespace present::media
 {
 	class AudioMixer;
+	class SoundEffects;
 	class VideoPlayer;
 	class VirtualCamera;
 } // namespace present::media
@@ -108,6 +109,8 @@ namespace present::app
 		media::AudioMixer* m_mixer;
 		media::VirtualCamera* m_camera;
 		code::CodeLoader* m_codeLoader;
+		/// Transitions' sounds, for the editor canvas and the show alike.
+		media::SoundEffects* m_sounds;
 		SlideShowWindow* m_slideShow = nullptr;
 		InputRecorder* m_recorder = nullptr;
 		InputReplayer* m_replayer = nullptr;

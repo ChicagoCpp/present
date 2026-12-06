@@ -12,6 +12,7 @@
 #include "present/core/SlideNavigator.h"
 #include "present/core/SpeakerNotes.h"
 #include "present/media/AudioMixer.h"
+#include "present/media/SoundEffects.h"
 #include "present/media/VideoPlayer.h"
 #include "present/media/VirtualCamera.h"
 #include "present/remote/RemoteServer.h"
@@ -58,6 +59,7 @@ namespace present::app
 		, m_mixer(new media::AudioMixer(this))
 		, m_camera(new media::VirtualCamera(this))
 		, m_codeLoader(new code::CodeLoader(this))
+		, m_sounds(new media::SoundEffects(this))
 		, m_recorder(new InputRecorder(m_navigator, this))
 		, m_replayer(new InputReplayer(m_navigator, this))
 	{
@@ -65,6 +67,8 @@ namespace present::app
 		// to the virtual camera.
 		connect(m_player, &media::VideoPlayer::audioBuffer, m_mixer, &media::AudioMixer::addMediaAudio);
 		connect(m_player, &media::VideoPlayer::videoFrame, m_camera, &media::VirtualCamera::showFrame);
+		// Sound effects (a transition's sound) go into the mix too.
+		m_sounds->addMixer(m_mixer);
 		connect(
 			m_camera, &media::VirtualCamera::error, this,
 			[this](QString const& message)
@@ -131,6 +135,7 @@ namespace present::app
 		m_canvas->rootObject()->setProperty("capture", QVariant::fromValue<QObject*>(m_capture));
 		m_canvas->rootObject()->setProperty("player", QVariant::fromValue<QObject*>(m_player));
 		m_canvas->rootObject()->setProperty("codeLoader", QVariant::fromValue<QObject*>(m_codeLoader));
+		m_canvas->rootObject()->setProperty("sounds", QVariant::fromValue<QObject*>(m_sounds));
 		m_canvas->rootObject()->setProperty(
 			"monospaceFamily", QFontDatabase::systemFont(QFontDatabase::FixedFont).family());
 		setCentralWidget(m_canvas);
@@ -172,6 +177,8 @@ namespace present::app
 		m_transitionCombo->addItem(tr("Slide in from right"), QStringLiteral("right"));
 		m_transitionCombo->addItem(tr("Slide in from top"), QStringLiteral("top"));
 		m_transitionCombo->addItem(tr("Slide in from bottom"), QStringLiteral("bottom"));
+		m_transitionCombo->addItem(tr("Slam in"), QStringLiteral("slam"));
+		m_transitionCombo->addItem(tr("Pop in"), QStringLiteral("pop"));
 		m_chapterEdit = new QLineEdit;
 		m_chapterEdit->setToolTip(
 			tr("Type a title to start a chapter at this slide; it runs until the next slide that starts one. "
@@ -576,6 +583,7 @@ namespace present::app
 		if (!m_slideShow)
 		{
 			m_slideShow = new SlideShowWindow(m_navigator, m_capture, m_player, m_codeLoader);
+			m_slideShow->rootObject()->setProperty("sounds", QVariant::fromValue<QObject*>(m_sounds));
 			connect(m_slideShow, &QWindow::visibleChanged, m_endSlideShow, &QAction::setEnabled);
 			connect(m_slideShow, &QWindow::visibleChanged, this, &MainWindow::slideShowVisibilityChanged);
 		}
@@ -584,6 +592,9 @@ namespace present::app
 
 	void MainWindow::slideShowVisibilityChanged(bool visible)
 	{
+		// Both views play the same transitions: while the show is up, only it
+		// plays their sounds, so each is heard once.
+		m_canvas->rootObject()->setProperty("soundsEnabled", !visible);
 		if (!visible)
 		{
 			if (m_recorder->isRecording())

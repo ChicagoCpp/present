@@ -27,10 +27,23 @@ Rectangle {
     property QtObject codeLoader: null
     // The system's fixed-width font family, set from C++.
     property string monospaceFamily: "monospace"
+    // A present::media::SoundEffects, set from C++ (optional): plays
+    // transitions' sounds.
+    property QtObject sounds: null
+    // Off in the editor canvas while the show is up, so each sound plays once.
+    property bool soundsEnabled: true
+    readonly property QtObject activeSounds: soundsEnabled ? sounds : null
+
+    function playSound(transition) {
+        if (activeSounds && transition && transition.sound)
+            activeSounds.play(transition.sound, transition.soundVolume ?? 1,
+                              (transition.delayMs || 0) + (transition.soundDelayMs || 0))
+    }
 
     readonly property var look: navigator ? navigator.look : ({})
     readonly property string fontFamily: look.fontFamily || ""
     readonly property var bulletLists: navigator ? navigator.bulletLists : []
+    readonly property var impactLists: navigator ? navigator.impactLists : []
 
     readonly property bool showsCapture: navigator !== null && navigator.hasScreenCapture
     readonly property bool showsVideo: navigator !== null && navigator.hasVideo
@@ -96,14 +109,19 @@ Rectangle {
         const transition = navigator.entranceTransition || {}
         // Typing is for text; a whole slide fades instead.
         const kind = transition.kind === "type" ? "fade" : (transition.kind || "none")
-        if (!forward || !transitionsEnabled || kind === "none")
+        if (!forward || !transitionsEnabled)
+            return
+        playSound(transition)
+        if (kind === "none")
             return
         // Freeze the snapshot before the new slide is drawn: this runs before
         // the next frame, so it still holds the slide we're leaving.
         lastPage.live = false
         entrancePause.duration = Math.max(0, transition.delayMs || 0)
         entranceMove.duration = Math.max(1, transition.durationMs || 500)
-        entranceMove.easing.type = kind === "fade" ? Easing.InOutQuad : Easing.OutCubic
+        entranceMove.easing.type = kind === "fade" ? Easing.InOutQuad
+                                 : kind === "slam" ? Easing.InQuad
+                                 : kind === "pop" ? Easing.OutBack : Easing.OutCubic
         transitionKind = kind
         transitionProgress = 0
         entrance.start()
@@ -150,7 +168,12 @@ Rectangle {
     Item {
         id: stage
         anchors.fill: parent
-        opacity: root.transitionKind === "fade" ? root.transitionProgress : 1
+        opacity: root.transitionKind === "fade" ? root.transitionProgress
+               : root.transitionKind === "slam" || root.transitionKind === "pop"
+                 ? Math.min(1, root.transitionProgress * 2.5) : 1
+        // Slam: down from bigger; pop: up from smaller, past full size.
+        scale: root.transitionKind === "slam" ? 1 + 0.6 * (1 - root.transitionProgress)
+             : root.transitionKind === "pop" ? 0.4 + 0.6 * root.transitionProgress : 1
         transform: Translate {
             readonly property real away: 1 - root.transitionProgress
             x: root.transitionKind === "left" ? -away * root.width
@@ -244,6 +267,7 @@ Rectangle {
                     required property int index
                     list: root.bulletLists[index] ?? ({})
                     navigator: root.navigator
+                    sounds: root.activeSounds
                     pageWidth: page.width
                     pageHeight: page.height
                 }
@@ -290,6 +314,19 @@ Rectangle {
                     y: listingBounds.y * page.height
                     width: listingBounds.width * page.width
                     height: listingBounds.height * page.height
+                }
+            }
+
+            // Impact lists: items landing over the rest of the content.
+            Repeater {
+                model: root.impactLists.length
+                delegate: ImpactListView {
+                    required property int index
+                    list: root.impactLists[index] ?? ({})
+                    navigator: root.navigator
+                    sounds: root.activeSounds
+                    pageWidth: page.width
+                    pageHeight: page.height
                 }
             }
 

@@ -82,21 +82,6 @@ namespace
 			.bounds = {.x = 0.1, .y = 0.37, .width = 0.8, .height = 0.14},
 			.style = {.size = 52.0, .color = QStringLiteral("#8190d4"), .align = HAlign::Center, .backdrop = panel}};
 		title.decorations = {
-			// Shape{
-			// 	.kind = Shape::Kind::Ellipse,
-			// 	.bounds = {.x = 0.72, .y = -0.25, .width = 0.5, .height = 0.8889},
-			// 	.fill = QStringLiteral("#1d4ed8"),
-			// 	.opacity = 0.35},
-			// Shape{
-			// 	.kind = Shape::Kind::Ellipse,
-			// 	.bounds = {.x = -0.12, .y = 0.6, .width = 0.35, .height = 0.6222},
-			// 	.fill = QStringLiteral("#38bdf8"),
-			// 	.opacity = 0.15},
-			// Shape{
-			// 	.kind = Shape::Kind::Line,
-			// 	.bounds = {.x = 0.42, .y = 0.55, .width = 0.16, .height = 0.0},
-			// 	.stroke = QStringLiteral("#38bdf8"),
-			// 	.strokeWidth = 6.0},
 			Picture{.location = titlePicture, .bounds = {.x = 0, .y = 0, .width = 1, .height = 1}},
 			// Who and when, just under the subtitle.
 			Label{
@@ -152,6 +137,53 @@ namespace
 
 		deck.setDefaultTemplateKey(QStringLiteral("content"));
 
+		// An item template: a viewer's comment, as a card. Items give its
+		// fields: author, handle, time, likes, avatarColor and text.
+		ItemTemplate comment;
+		comment.displayName = QStringLiteral("Comment");
+		comment.width = 700.0;
+		comment.height = 200.0;
+		comment.borderColor = QStringLiteral("#e2e8f0");
+		comment.borderWidth = 2.0;
+		comment.cornerRadius = 18.0;
+		// Bounds are fractions of the 700x200 card: the avatar is 64 px round.
+		comment.parts = {
+			Shape{
+				.kind = Shape::Kind::Ellipse,
+				.bounds = {.x = 0.03, .y = 0.1, .width = 64.0 / 700.0, .height = 64.0 / 200.0},
+				.fill = QStringLiteral("{avatarColor}")},
+			Label{
+				.text = QStringLiteral("{author:1}"),
+				.bounds = {.x = 0.03, .y = 0.1, .width = 64.0 / 700.0, .height = 64.0 / 200.0},
+				.style = {.size = 30.0, .color = QStringLiteral("#ffffff"), .bold = true, .align = HAlign::Center,
+						  .verticalAlign = VAlign::Center}},
+			Label{
+				.text = QStringLiteral("{author}"),
+				.bounds = {.x = 0.15, .y = 0.08, .width = 0.8, .height = 0.17},
+				.style = {.size = 28.0, .color = ink, .bold = true, .verticalAlign = VAlign::Center}},
+			Label{
+				.text = QStringLiteral("{date}"),
+				.bounds = {.x = 0.15, .y = 0.25, .width = 0.8, .height = 0.14},
+				.style = {.size = 22.0, .color = QStringLiteral("#64748b"), .verticalAlign = VAlign::Center}},
+			Label{
+				.text = QStringLiteral("{text}"),
+				.bounds = {.x = 0.15, .y = 0.43, .width = 0.81, .height = 0.37},
+				.style = {.size = 30.0, .minimumScale = 0.6, .color = QStringLiteral("#1e293b"), .lineHeight = 1.05}},
+		};
+		comment.defaults = {
+			{QStringLiteral("avatarColor"), QStringLiteral("#6366f1")},
+			{QStringLiteral("date"), QStringLiteral("now")},
+		};
+		// Slammed down with a thunk. The sound is asked for a little before
+		// the card lands, so it's heard as it lands (audio output lags ~50 ms).
+		comment.transition = {
+			.kind = Transition::Kind::Slam,
+			.durationMs = 260,
+			.sound = QUrl::fromLocalFile(QStringLiteral(PRESENT_SOURCE_DIR "/src/app/demo/thunk.wav")),
+			.soundDelayMs = 460,
+		};
+		deck.setItemTemplate(QStringLiteral("comment"), comment);
+
 		// Whose deck it is, and who sponsors it: placed by the templates' Logo
 		// and Sponsors decorations.
 		deck.setBranding({
@@ -188,6 +220,66 @@ namespace
 				.subtitle = QStringLiteral(""),
 			 	.body = QStringLiteral("Traditional slide shows are cumbersome to create and lack quality technical integrations"),
 			 	.notes = QStringLiteral("Demonstrating a screen capture widget for embedding other programs or just regions of them"),
+			}
+		);
+		// Viewers' comments, slammed onto the slide one per step with a thunk,
+		// scattered and turned. The look is the deck's "comment" item template.
+		deck.appendSlide(
+			{
+				.chapter = present::core::Chapter{.title = QStringLiteral("Why present")},
+				.title = QStringLiteral("Gaining Experience"),
+				.notes = QStringLiteral(
+					"People are often looking for how to build their skillset in an observable way\n"
+					"Impact list: one comment per step, each with the template's slam and thunk.\n"
+					"Places are scattered from the list's seed; the last one is larger, and pops in."),
+				.impacts = {
+					present::core::ImpactList{
+						.items = present::core::impacts(
+							u"author: devan | date: 9/20/26 | avatarColor: #f97316 |"
+							u" Does anyone here work on any open source projects using C++ that are friendly to new contributors?\n"
+							u"author: pablobear | date: 2/5/26 | avatarColor: #10b981 |"
+							u" any other good c++ open source stuff to dive into?\n"
+							u"author: Professional glue eater | date: 11/28/26 | avatarColor: #3b82f6 |"
+							u" Regarding open source contributions, does anyone know a good guide for getting involved in a project?\n"
+							u"author: DP | date: 10/12/26 | avatarColor: #8b5cf6 |"
+							u"hi whats up im tryna put some open source in my resume but im completely new to it, is there any advice on how to look for good repos, if quant better. im not sure if the point of open source is to just look for random repos and edit them pretty lost here lol\n"
+							u"author: C__27315 | date: 10/8/26 | avatarColor: #f43f5e |"
+							u" do you know what are the interview expectations and difficulty difference between intern/ New Grad vs Experienced Hires (for non-quant background)? Also do you have any recommendations of what kind of open source projects to contribute and improve my code reading /writing/debugging skills?\n"
+							u"[pop x1.2] author: Chris | date: 9/7/26  | avatarColor: #06b6d4 |"
+							u"Anyone have suggestions on open source Cpp projects to beginner contributors?"),
+						.templateKey = QStringLiteral("comment"),
+						// Wide and low, under the title; a little smaller, so
+						// six cards pile up without hiding one another.
+						.area = {.x = 0.19, .y = 0.33, .width = 0.62, .height = 0.52},
+						.scale = 0.85,
+					},
+				},
+			}
+		);
+		// Each bullet at its own step, with its own transition; see BulletList.h
+		// for the short form.
+		deck.appendSlide(
+			{
+				.entranceTransition = present::core::Transition{.kind = present::core::Transition::Kind::SlideFromBottom},
+				.title = QStringLiteral("Bulleted Lists"),
+				.notes = QStringLiteral(
+					"[1] One bullet per step.\n"
+					"[2] Each with its own transition.\n"
+					"[6] Typed in.\n"
+					"[7] Markup overrides the template's style for a few words."),
+				.bullets = {
+					present::core::BulletList{
+						.items = present::core::bullets(
+							u"[fade] Bullets appear one step at a time\n"
+							u"[left] Each with its own transition: sliding in from the left,\n"
+							u"  [right] from the right,\n"
+							u"  [top] from the top,\n"
+							u"  [bottom] or from the bottom\n"
+							u"[type] Or typed in, a character at a time, as if live\n"
+							u"[fade] With <b>markup</b> for <font color=\"#2563eb\">colour</font> "
+							u"and <i>style</i> where you want it"),
+					},
+				},
 			}
 		);
 		deck.appendSlide(
@@ -270,32 +362,8 @@ namespace
 				.notes = QStringLiteral("Template \"busy\": TextStyle::backdrop on the title, body and footer."),
 			}
 		);
-		// Each bullet at its own step, with its own transition; see BulletList.h
-		// for the short form.
-		deck.appendSlide(
-			{
-				.entranceTransition = present::core::Transition{.kind = present::core::Transition::Kind::SlideFromBottom},
-				.title = QStringLiteral("Bulleted Lists"),
-				.notes = QStringLiteral(
-					"[1] One bullet per step.\n"
-					"[2] Each with its own transition.\n"
-					"[6] Typed in.\n"
-					"[7] Markup overrides the template's style for a few words."),
-				.bullets = {
-					present::core::BulletList{
-						.items = present::core::bullets(
-							u"[fade] Bullets appear one step at a time\n"
-							u"[left] Each with its own transition: sliding in from the left,\n"
-							u"  [right] from the right,\n"
-							u"  [top] from the top,\n"
-							u"  [bottom] or from the bottom\n"
-							u"[type] Or typed in, a character at a time, as if live\n"
-							u"[fade] With <b>markup</b> for <font color=\"#2563eb\">colour</font> "
-							u"and <i>style</i> where you want it"),
-					},
-				},
-			}
-		);
+
+
 	}
 } // namespace
 

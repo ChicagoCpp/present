@@ -7,7 +7,7 @@ namespace present::core
 {
 	namespace
 	{
-		constexpr std::array<std::pair<Transition::Kind, char16_t const*>, 7> kNames{{
+		constexpr std::array<std::pair<Transition::Kind, char16_t const*>, 9> kNames{{
 			{Transition::Kind::None, u"none"},
 			{Transition::Kind::Fade, u"fade"},
 			{Transition::Kind::SlideFromLeft, u"left"},
@@ -15,6 +15,8 @@ namespace present::core
 			{Transition::Kind::SlideFromTop, u"top"},
 			{Transition::Kind::SlideFromBottom, u"bottom"},
 			{Transition::Kind::Type, u"type"},
+			{Transition::Kind::Slam, u"slam"},
+			{Transition::Kind::Pop, u"pop"},
 		}};
 	} // namespace
 
@@ -49,6 +51,9 @@ namespace present::core
 			{QStringLiteral("durationMs"), transition.durationMs},
 			{QStringLiteral("charactersPerSecond"), transition.charactersPerSecond},
 			{QStringLiteral("delayMs"), transition.delayMs},
+			{QStringLiteral("sound"), transition.sound.toString()},
+			{QStringLiteral("soundVolume"), transition.soundVolume},
+			{QStringLiteral("soundDelayMs"), transition.soundDelayMs},
 		};
 	}
 } // namespace present::core

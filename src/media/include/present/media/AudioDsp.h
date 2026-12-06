@@ -3,6 +3,7 @@
 #include <QAudioFormat>
 #include <QByteArray>
 
+#include <memory>
 #include <vector>
 
 /// Small, device-free building blocks for mixing audio: format conversion,
@@ -64,6 +65,35 @@ namespace present::media
 		qsizetype m_maxFrames;
 		std::vector<float> m_samples;
 		qsizetype m_readSample = 0; ///< index of the oldest unread sample
+	};
+
+	/// A decoded sound, whole: stereo float frames at kMixSampleRate. Shared,
+	/// so the same sound can play many times at once without copies.
+	using Clip = std::shared_ptr<std::vector<float> const>;
+
+	/// Sounds playing at once (sound effects), each from its start to its end,
+	/// summed. Unlike a FrameFifo, a sound added while another plays plays
+	/// over it, not after it.
+	class Voices
+	{
+	public:
+		/// Starts `clip` at the next mixInto(), at `gain` (1 = as recorded).
+		void add(Clip clip, float gain);
+		/// Adds the next `frameCount` frames of every sound playing into `mix`
+		/// (stereo), times `gain`; sounds that end are forgotten.
+		void mixInto(float* mix, qsizetype frameCount, float gain);
+		/// How many sounds are playing.
+		qsizetype count() const;
+		void clear();
+
+	private:
+		struct Voice
+		{
+			Clip clip;
+			qsizetype nextSample = 0;
+			float gain = 1.0f;
+		};
+		std::vector<Voice> m_voices;
 	};
 
 	/// Largest absolute sample value, for level meters.

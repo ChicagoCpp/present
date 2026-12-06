@@ -204,3 +204,31 @@ TEST(PeakLevel, IsLargestMagnitude)
 	EXPECT_FLOAT_EQ(peakLevel(samples.data(), 3), 0.7f);
 	EXPECT_FLOAT_EQ(peakLevel(nullptr, 0), 0.0f);
 }
+
+TEST(Voices, OverlappingSoundsAreSummedNotQueued)
+{
+	using present::media::Clip;
+	using present::media::Voices;
+	// Two stereo frames of 0.5, and three of 0.25.
+	Clip const a = std::make_shared<std::vector<float> const>(std::vector<float>(4, 0.5f));
+	Clip const b = std::make_shared<std::vector<float> const>(std::vector<float>(6, 0.25f));
+	Voices voices;
+	voices.add(a, 1.0f);
+	voices.add(b, 2.0f); // its own gain
+	EXPECT_EQ(voices.count(), 2);
+
+	std::vector<float> mix(2, 0.0f);
+	voices.mixInto(mix.data(), 1, 1.0f);
+	EXPECT_FLOAT_EQ(mix[0], 0.5f + 0.5f) << "both at once";
+
+	std::vector<float> rest(6, 0.0f);
+	voices.mixInto(rest.data(), 3, 0.5f); // and the mixer's gain
+	EXPECT_FLOAT_EQ(rest[0], 0.5f * (0.5f + 0.5f));
+	EXPECT_FLOAT_EQ(rest[2], 0.5f * 0.5f) << "the shorter one has ended";
+	EXPECT_FLOAT_EQ(rest[4], 0.0f);
+	EXPECT_EQ(voices.count(), 0) << "both done, forgotten";
+
+	voices.add(nullptr, 1.0f);
+	voices.add(std::make_shared<std::vector<float> const>(), 1.0f);
+	EXPECT_EQ(voices.count(), 0) << "nothing to play";
+}

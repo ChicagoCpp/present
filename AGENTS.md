@@ -37,7 +37,7 @@ Expect follow-ups that refine what you built. Their stated preferences:
 |---|---|---|
 | `src/core` | `present_core` | Document model. **QtCore only**, so it can be tested without a GUI. Colours are strings, rects are `PageRect`. |
 | `src/capture` | `present_capture` | Live screen, window and region capture (Qt Multimedia). |
-| `src/media` | `present_media` | Video player, audio mixer (virtual mic), virtual camera. |
+| `src/media` | `present_media` | Video player, audio mixer (virtual mic), sound effects, virtual camera. |
 | `src/code` | `present_code` | Code listings: loading (file or URL), HTML for QML, `CodeListingModel`. |
 | `src/remote` | `present_remote` | Audience viewer: cpp-httplib (HTTP) + Qt WebSockets. |
 | `src/vcam` | `present_vcam` | Windows Media Foundation virtual camera DLL. |
@@ -190,9 +190,91 @@ The owner's spec for this "source control widget":
   doesn't reflow or rescale as bullets arrive.
 
 ### Transitions (`core/Transition.h`)
-- `Transition{kind, durationMs, charactersPerSecond, delayMs}`. The kinds are
-  none, fade, left, right, top, bottom and type. Short names are used in
-  brackets.
+- `Transition{kind, durationMs, charactersPerSecond, delayMs, sound,
+  soundVolume, soundDelayMs}`. The kinds are none, fade, left, right, top,
+  bottom, type, slam and pop. Short names are used in brackets.
+  - **slam:** scales down from much bigger, accelerating (InQuad), and stops
+    with a short jolt.
+  - **pop:** grows from small with an overshoot (OutBack).
+  - Bullets, impact items and whole slides play all of them.
+- **Sound** (asked with impact lists: "the transition should include a
+  sound effect file it plays as it shows"):
+  - It plays only when the transition plays, i.e. on a forward step or
+    move.
+  - `soundDelayMs` counts from when the movement starts. For a slam, set
+    it a little under `durationMs`, because output lags about 50 ms.
+  - Played by `media::SoundEffects`: each file is decoded once with
+    `QAudioDecoder` into a shared `Clip`. Plays go to the default speakers
+    (through a private `AudioMixer` with no mic) **and** into the Audio
+    Mixer, so the meeting hears them too, at the video level.
+    `AudioMixer` mixes them as `Voices`, which **sum** overlapping sounds;
+    the video FIFO would have queued them one after another.
+  - **Two engines, one sound:** both the editor canvas and the show run
+    the transition. `SlideView.soundsEnabled` is turned off on the editor
+    canvas while the show is visible (`MainWindow::
+    slideShowVisibilityChanged`), so each sound plays once.
+
+### Impact lists (`core/ImpactList.h`, `core/ItemTemplate.h`, `ImpactListView.qml`, `ItemCard.qml`)
+- **Asked:** a list like bullets, but each item displays "with impact".
+  The example: viewers' comments, each drawn like a comment on its
+  platform, thunking onto the screen and spattered around it. It needed:
+  1. a display template for one item, which is particular to a slide
+     element, not a whole slide;
+  2. a position, scale and rotation per item;
+  3. a sound effect with the transition.
+  The owner asked for a general name, so it's "impact list", not
+  "comments".
+- **Item templates** (`ItemTemplate`):
+  - The deck keeps them in a dictionary, `Presentation::itemTemplates()`,
+    set with `setItemTemplate`. `itemTemplateFor(key, fallbackKey)` falls
+    back to a built-in plain card showing `{text}`.
+  - A template is a box (size in page px, background, border, radius,
+    `Shadow`) plus `parts`, the same `Decoration` types as slide templates
+    with bounds in fractions **of the box**.
+  - Parts use `{field}` placeholders, filled per item by `expandFields`
+    and `withFields`: label text and colours, shape fill and stroke, and
+    picture locations. A field holding a path becomes a file URL.
+  - A missing field uses `defaults[name]`, else stays empty.
+    `{name:n}` gives the first n characters, e.g. `{author:1}` for an
+    avatar initial.
+  - The template also holds the default `transition` for its items.
+- **Items** (`ImpactItem`): fields, step, optional position (centre, page
+  fractions), optional rotation, scale, optional full transition, optional
+  `kind` override (keeps the template's timing and sound) and an optional
+  per-item template key.
+- **List** (`ImpactList`): items, templateKey, `area`, `maxRotation`,
+  `seed`, and a list-wide `scale`.
+- **Scatter:** items without a position or rotation get one from
+  `scatter()`. It's a grid of about one cell per item, **cells shaped like
+  the items** (wide cards: fewer columns), taken in a seeded Fisher-Yates
+  order and jittered within the cell. It's deterministic, so the editor
+  and the show agree.
+  - Square cells buried early cards under later ones, which is why the
+    cells follow the item shape.
+- **Short form** `impacts(u"...")`, one item per line:
+  - `name: value` fields separated by `|`; the unnamed part is `text`, and
+    `\|` is a literal pipe.
+  - Brackets take `[step kind @x,y rDeg xScale]`.
+  - A field name is one word followed by ": ", so "12:30" and "https:"
+    stay text.
+- **Rendering:** `navigator.impactLists` gives each item `x, y, rotation,
+  scale, step, transition, card`. `ImpactListView` places each centred,
+  with later items on top, and follows bullets' rules: transitions and
+  sounds only on a forward step, end state at once otherwise, and a
+  Repeater with an int model. `ItemCard` draws the box with a
+  `MultiEffect` shadow (QtQuick.Effects) and the parts through
+  `Decoration.qml`.
+- `Slide::impacts` is included in `Slide::steps()`.
+- **Demo:**
+  - The "comment" item template in main.cpp: avatar circle with initial,
+    name, handle · time, text, ♥ likes.
+  - The "Gaining Experience" slide (chapter "Why present", after
+    "Slideshows Suck"): comments slamming in with
+    `src/app/demo/thunk.wav`. The owner tuned the sound to
+    `soundDelayMs = 460`, timed by ear.
+  - The thunk is synthesized by `scripts/make_thunk.ps1` (no third-party
+    audio).
+- There's no editor UI yet (code only), like bullets; see future.md.
 ### Slide transitions (`SlideView.qml`)
 - **Asked:** slides coming on by sliding in from the left, right, top or
   bottom, or fading in, using the same concepts as bullet transitions. More

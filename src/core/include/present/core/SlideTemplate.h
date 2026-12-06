@@ -308,4 +308,9 @@ namespace present::core
 	/// A text style for QML, as in the template's map; an empty font family
 	/// becomes `fallbackFontFamily` (usually the template's).
 	QVariantMap toVariant(TextStyle const& style, QString const& fallbackFontFamily);
+
+	/// Decorations for QML, as in the template's map ("decorations"), with no
+	/// placeholders filled (e.g. an item template's parts; see ItemTemplate.h).
+	QVariantList toVariant(std::vector<Decoration> const& decorations, QString const& fallbackFontFamily,
+						   Branding const& branding = {});
 } // namespace present::core

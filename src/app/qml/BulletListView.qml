@@ -3,7 +3,7 @@ import Present.Text
 
 // A bulleted list (present::core::BulletList; a map from navigator.bulletLists).
 // Each bullet appears at its step with its transition (fade, slide in from an
-// edge, or typed in), and stays. Space for bullets yet to come is kept, so
+// edge, slam, pop, or typed in), and its sound if it has one, and stays. Space for bullets yet to come is kept, so
 // nothing moves as they appear. A list taller than its box shrinks to fit.
 //
 // Transitions play only when the presenter steps forward; going back, or
@@ -13,6 +13,8 @@ Item {
 
     property var list: ({})
     property QtObject navigator: null
+    // A present::media::SoundEffects for transitions' sounds; null: silent.
+    property QtObject sounds: null
     property real pageWidth: 1920
     property real pageHeight: 1080
 
@@ -108,7 +110,13 @@ Item {
                 height: Math.max(marker.implicitHeight, sizing.implicitHeight)
                 // Hidden bullets keep their room, so the list's size (and its
                 // fit-to-box scale) stays put as bullets arrive.
-                opacity: !shown ? 0 : kind === "fade" ? progress : 1
+                opacity: !shown ? 0 : kind === "fade" ? progress
+                       : kind === "slam" || kind === "pop" ? Math.min(1, progress * 2.5) : 1
+                // Slam: down from bigger; pop: up from smaller, past full size.
+                // About the marker, so the bullet lands in its place.
+                transformOrigin: Item.Left
+                scale: kind === "slam" ? 1 + 1.5 * (1 - progress)
+                     : kind === "pop" ? 0.3 + 0.7 * progress : 1
                 transform: Translate {
                     x: bullet.kind === "left" ? -bullet.away * root.pageWidth
                      : bullet.kind === "right" ? bullet.away * root.pageWidth : 0
@@ -151,7 +159,8 @@ Item {
                         from: 0
                         to: 1
                         duration: Math.max(1, bullet.transition.durationMs || 500)
-                        easing.type: Easing.OutCubic
+                        easing.type: bullet.kind === "slam" ? Easing.InQuad
+                                   : bullet.kind === "pop" ? Easing.OutBack : Easing.OutCubic
                     }
                 }
                 SequentialAnimation {
@@ -177,6 +186,9 @@ Item {
                     typed = -1
                     if (!appearing || !animate)
                         return
+                    if (root.sounds && transition.sound)
+                        root.sounds.play(transition.sound, transition.soundVolume ?? 1,
+                                         (transition.delayMs || 0) + (transition.soundDelayMs || 0))
                     if (kind === "type") {
                         const length = Markup.visibleLength(info.text || "")
                         const speed = Math.max(1, transition.charactersPerSecond || 30)

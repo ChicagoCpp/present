@@ -5,7 +5,9 @@ qt_add_library(present_core STATIC
     include/present/core/BulletList.h
     include/present/core/Chapter.h
     include/present/core/CodeLayout.h
+    include/present/core/ImpactList.h
     include/present/core/InputRecording.h
+    include/present/core/ItemTemplate.h
     include/present/core/LineRange.h
     include/present/core/Markup.h
     include/present/core/PageRect.h
@@ -24,7 +26,9 @@ qt_add_library(present_core STATIC
     src/BulletList.cpp
     src/Chapter.cpp
     src/CodeLayout.cpp
+    src/ImpactList.cpp
     src/InputRecording.cpp
+    src/ItemTemplate.cpp
     src/LineRange.cpp
     src/Markup.cpp
     src/Preferences.cpp

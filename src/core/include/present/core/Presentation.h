@@ -1,5 +1,6 @@
 #pragma once
 
+#include "present/core/ItemTemplate.h"
 #include "present/core/Slide.h"
 #include "present/core/SlideTemplate.h"
 
@@ -65,6 +66,16 @@ public:
     /// How `slide` comes on: its own transition, else its template's.
     Transition entranceTransitionFor(const Slide& slide) const;
 
+    /// The deck's item templates by key: the look of one item of an element,
+    /// such as a "comment" card in an impact list (see ItemTemplate.h).
+    const std::map<QString, ItemTemplate>& itemTemplates() const;
+    /// Adds an item template, or replaces the one with this key (emits
+    /// templatesChanged).
+    void setItemTemplate(const QString& key, ItemTemplate itemTemplate);
+    /// The item template with `key`, else `fallbackKey`'s, else a plain card
+    /// showing {text}.
+    const ItemTemplate& itemTemplateFor(const QString& key, const QString& fallbackKey = {}) const;
+
     /// The deck's logo and sponsors, placed by templates' Logo and Sponsors
     /// decorations (see Branding.h).
     const Branding& branding() const;
@@ -90,6 +101,7 @@ signals:
 private:
     QList<Slide> m_slides;
     std::map<QString, SlideTemplate> m_templates;
+    std::map<QString, ItemTemplate> m_itemTemplates;
     QString m_defaultTemplateKey;
     Branding m_branding;
     QStringList m_chapterColors = defaultChapterColors();
