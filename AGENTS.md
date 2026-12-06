@@ -135,9 +135,18 @@ Each entry lists what was asked, what was decided, and where it lives.
     right (sponsors are bottom left), on a dark `fitToText` backdrop. This
     matters because the title slide stays up during the social hour before
     the talk.
-- Demo templates are in main.cpp: "title", "content" (the default), "code" and
-  "busy". Every one shows the deck logo (Chicago C++, from `assets/`); "title"
-  also has the large logo and the sponsors area.
+- Demo templates are in main.cpp: "title", "content" (the default), "code",
+  "busy" and "curtain". Every one but "curtain" shows the deck logo
+  (Chicago C++, from `assets/`). "title" also has the large logo and the
+  sponsors area.
+  - "curtain" is just `assets/curtains.jpg`: no text, logo or footer. It
+    fades in over 1.5 s. The demo's second slide uses it, so the title
+    fades into the curtain, and "Slideshows Suck" opens it with a 2.2 s
+    split down the middle.
+- Background images decode at the size they're shown (`sourceSize`, which
+  keeps the crop for "cover"), not their own size. The 7001×4001 curtain
+  photo would otherwise be about 110 MB per engine, and slow enough to
+  decode that a fade would start without it.
 
 ### Steps (`core/Steps.h`)
 - **Asked:** step through elements within a slide. For code, show each step's
@@ -202,12 +211,19 @@ The owner's spec for this "source control widget":
 
 ### Transitions (`core/Transition.h`)
 - `Transition{kind, durationMs, charactersPerSecond, delayMs, sound,
-  soundVolume, soundDelayMs}`. The kinds are none, fade, left, right, top,
-  bottom, type, slam and pop. Short names are used in brackets.
+  splitAt, soundVolume, soundDelayMs}`. The kinds are none, fade, left,
+  right, top, bottom, type, slam, pop and split. Short names are used in
+  brackets.
   - **slam:** scales down from much bigger, accelerating (InQuad), and stops
     with a short jolt.
   - **pop:** grows from small with an overshoot (OutBack).
-  - Bullets, impact items and whole slides play all of them.
+  - **split** (asked: a red curtain opening from the middle, and "a generic
+    transition" for it): for whole slides. The *outgoing* slide splits at
+    `splitAt` (a fraction of the page width from the left edge; default 0.5).
+    The left half slides off to the left and the right half to the right,
+    uncovering the new slide behind them. Easing is InOutCubic.
+  - Bullets, impact items and whole slides play all of them, except split,
+    which bullets and impact items play as a fade.
 - **Sound** (asked with impact lists: "the transition should include a
   sound effect file it plays as it shows"):
   - It plays only when the transition plays, i.e. on a forward step or
@@ -305,6 +321,11 @@ The owner's spec for this "source control widget":
   - Moving again mid-transition cuts too, because the snapshot would be out
     of date.
   - `type` plays as a fade for a whole slide.
+  - `split` is the one kind where the old slide moves rather than the new
+    one. The stage stays still, and two clipped `ShaderEffect`s draw the
+    frozen `lastPage` texture as halves above it (the `split` item at the
+    end of `SlideView.qml`). It's still an *entrance* transition, set on
+    the slide being uncovered.
   - It plays in the editor canvas and in the show, since both use the same
     `SlideView`.
 - **How it works:**

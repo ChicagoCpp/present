@@ -114,6 +114,20 @@ Fade and slide-in from each edge play when moving forward (`SlideView.qml`,
 - **Timing in the editor**: the Transition box sets only the kind; duration
   and delay are set in code.
 - **Remote viewers**: audience browsers cut between slides.
+- **Exit transitions**: split is set on the slide being uncovered, though
+  it's really the curtain slide that opens. A `SlideTemplate::exitTransition`
+  would let the "curtain" template open itself whatever slide follows. The
+  rule would be that the next slide's own entrance wins, else the leaving
+  slide's exit.
+- **More split options**: a vertical split (top and bottom halves), halves
+  that fade as they go, or curtains that gather (squeeze toward the edges
+  rather than slide). The last one would be a `ShaderEffect` with a small
+  shader rather than a translate.
+- **Preload the next slide's pictures**: background images load
+  asynchronously, so a slide that fades in can start before its picture is
+  ready. Its template background colour shows until then (the curtain uses
+  a deep red for this). A hidden `Image` for the next slide's background,
+  using a `navigator.nextLook`, would warm the pixmap cache.
 - **Cost**: the live snapshot re-renders the page offscreen whenever it
   changes (e.g. every video frame). Fine so far; if it ever isn't, freeze it
   between moves and grab the page just before navigating instead.

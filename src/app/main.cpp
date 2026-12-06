@@ -124,6 +124,21 @@ namespace
 		title.transition = {.kind = Transition::Kind::Fade, .durationMs = 800};
 		deck.setTemplate(QStringLiteral("title"), title);
 
+		// A stage curtain and nothing else: no text, logo or footer. The title
+		// fades into it; the slide after it opens it (Transition::Kind::Split).
+		SlideTemplate curtain;
+		curtain.displayName = QStringLiteral("Curtain");
+		// Deep red under the picture, in case it's still loading as it fades in.
+		curtain.background = {
+			.color = QStringLiteral("#4a0508"),
+			.image = QUrl::fromLocalFile(QStringLiteral(PRESENT_SOURCE_DIR "/assets/curtains.jpg"))};
+		curtain.title.visible = false;
+		curtain.subtitle.visible = false;
+		curtain.body.visible = false;
+		curtain.footer.visible = false;
+		curtain.transition = {.kind = Transition::Kind::Fade, .durationMs = 1500};
+		deck.setTemplate(QStringLiteral("curtain"), curtain);
+
 		// Text over a busy picture: backdrops tone the picture down behind the
 		// text, and let some of it show through.
 		SlideTemplate busy = content;
@@ -219,6 +234,13 @@ namespace
 			 	.notes = QStringLiteral("")
 			}
 		);
+		// The curtain: the title fades into it (the template's transition), and
+		// it parts down the middle to show the first slide of the talk.
+		deck.appendSlide({
+			.templateKey = QStringLiteral("curtain"),
+			.title = QStringLiteral("Curtain"),
+			.notes = QStringLiteral("Next: the curtain opens."),
+		});
 		// Motivation
 		// Created slide-ware several times over the years
 		// Running these sessions, I toil over how to accomodate the myriad setups people have, when nothing integrates as I need it to.
@@ -228,7 +250,10 @@ namespace
 		deck.appendSlide(
 			{
 				.chapter = present::core::Chapter{.title = QStringLiteral("Why present")},
-				.entranceTransition = {},
+				// The curtain before it parts at the middle, the halves sliding off
+				// to the sides.
+				.entranceTransition = present::core::Transition{
+					.kind = present::core::Transition::Kind::Split, .durationMs = 2200, .splitAt = 0.5},
 				.title = QStringLiteral("Slideshows Suck"),
 				.subtitle = QStringLiteral(""),
 			 	.notes = QStringLiteral(
@@ -252,7 +277,16 @@ namespace
 							u"[left] Frequent slide duplication\n"
 							u"[right] Cascading changes upstream\n"
 							u"[bottom] Lack media support\n"
-							u"[type] We can do better!")
+							// A rainbow, a colour per character, from red (W) to blue (!);
+							// typing counts only the characters, not the tags.
+							u"[type] <font color=\"#e60000\">W</font><font color=\"#e64700\">e</font> "
+							u"<font color=\"#e68d00\">c</font><font color=\"#e6d400\">a</font>"
+							u"<font color=\"#b1e600\">n</font> "
+							u"<font color=\"#6ae600\">d</font><font color=\"#23e600\">o</font> "
+							u"<font color=\"#00e623\">b</font><font color=\"#00e66a\">e</font>"
+							u"<font color=\"#00e6b1\">t</font><font color=\"#00d4e6\">t</font>"
+							u"<font color=\"#008de6\">e</font><font color=\"#0047e6\">r</font>"
+							u"<font color=\"#0000e6\">!</font>")
 					},
 				},
 			}

@@ -74,7 +74,9 @@ Item {
             readonly property var info: root.items[index] ?? ({})
             readonly property var transition: info.transition || ({})
             // Typing is for text; a whole item fades instead.
-            readonly property string kind: transition.kind === "type" ? "fade" : (transition.kind || "none")
+            // Typing is for text, and split for whole slides: both fade here.
+            readonly property string kind: transition.kind === "type" || transition.kind === "split"
+                                           ? "fade" : (transition.kind || "none")
 
             // Through its landing: 0 at the start, 1 when done (past 1 for a
             // pop's overshoot).

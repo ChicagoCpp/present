@@ -193,6 +193,7 @@ namespace present::app
 		m_transitionCombo->addItem(tr("Slide in from bottom"), QStringLiteral("bottom"));
 		m_transitionCombo->addItem(tr("Slam in"), QStringLiteral("slam"));
 		m_transitionCombo->addItem(tr("Pop in"), QStringLiteral("pop"));
+		m_transitionCombo->addItem(tr("Split open"), QStringLiteral("split"));
 		m_chapterEdit = new QLineEdit;
 		m_chapterEdit->setToolTip(
 			tr("Type a title to start a chapter at this slide; it runs until the next slide that starts one. "

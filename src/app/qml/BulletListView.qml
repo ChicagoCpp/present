@@ -91,7 +91,8 @@ Item {
                 required property int index
                 readonly property var info: root.items[index] ?? ({})
                 readonly property var transition: info.transition || ({})
-                readonly property string kind: transition.kind || "none"
+                // Split is for whole slides; a bullet fades in instead.
+                readonly property string kind: transition.kind === "split" ? "fade" : (transition.kind || "none")
                 readonly property int level: info.level || 0
                 readonly property real indent:
                     level * root.fontSize * (root.list.indent === undefined ? 1.5 : root.list.indent)

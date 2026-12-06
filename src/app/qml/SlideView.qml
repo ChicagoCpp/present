@@ -69,6 +69,8 @@ Rectangle {
     // The transition playing ("none" when none), and how far it has got (0 to 1).
     property string transitionKind: "none"
     property real transitionProgress: 1
+    // For "split": where the old slide parts, from 0 (left edge) to 1.
+    property real transitionSplitAt: 0.5
     // The slide shown before the latest change, and the one shown now, to
     // tell a move forward from anything else. Kept from currentChanged, which
     // the navigator also sends when slides are first added (navigated isn't).
@@ -119,7 +121,9 @@ Rectangle {
         lastPage.live = false
         entrancePause.duration = Math.max(0, transition.delayMs || 0)
         entranceMove.duration = Math.max(1, transition.durationMs || 500)
+        transitionSplitAt = Math.max(0, Math.min(1, transition.splitAt ?? 0.5))
         entranceMove.easing.type = kind === "fade" ? Easing.InOutQuad
+                                 : kind === "split" ? Easing.InOutCubic
                                  : kind === "slam" ? Easing.InQuad
                                  : kind === "pop" ? Easing.OutBack : Easing.OutCubic
         transitionKind = kind
@@ -210,6 +214,13 @@ Rectangle {
                         : page.background.imageFit === "contain" ? Image.PreserveAspectFit
                         : page.background.imageFit === "tile" ? Image.Tile : Image.PreserveAspectCrop
                 asynchronous: true
+                // Decoded at the size it's shown (with the fill mode, so a
+                // cropped one still covers), not its own: a 7000 px photo
+                // would otherwise take ~110 MB and long enough to decode that
+                // a slide fading in would start without it. Tiles keep theirs.
+                sourceSize: page.background.imageFit === "tile" ? undefined
+                          : Qt.size(Math.ceil(page.width * shownScale), Math.ceil(page.height * shownScale))
+                readonly property real shownScale: Math.max(1, Math.ceil(page.scale * Screen.devicePixelRatio * 4) / 4)
             }
 
             // ---- decorations behind the content ----------------------------------
@@ -440,6 +451,53 @@ Rectangle {
                     color: chapterBar.chapter.color || "transparent"
                     radius: chapterBar.info.cornerRadius || 0
                 }
+            }
+        }
+    }
+
+    // ---- split ---------------------------------------------------------------
+    // The "split" entrance: the new slide stays still on the stage, and the
+    // old one (the frozen snapshot, lastPage) is drawn over it in two halves
+    // that part at transitionSplitAt, each moving out past its own edge of
+    // the view, like curtains opening.
+    Item {
+        id: split
+        anchors.fill: parent
+        visible: root.transitionKind === "split"
+
+        // Where the page is drawn in the view (it's scaled about its centre).
+        readonly property real pageW: page.width * page.scale
+        readonly property real pageH: page.height * page.scale
+        readonly property real pageX: (root.width - pageW) / 2
+        readonly property real pageY: (root.height - pageH) / 2
+        readonly property real at: root.transitionSplitAt * pageW
+        readonly property real progress: root.transitionProgress
+
+        // Each half clips the whole snapshot to its side; the snapshot sits
+        // at the page's place inside it.
+        Item {
+            x: split.pageX - split.progress * (split.pageX + split.at)
+            y: split.pageY
+            width: split.at
+            height: split.pageH
+            clip: true
+            ShaderEffect {
+                width: split.pageW
+                height: split.pageH
+                property var source: lastPage
+            }
+        }
+        Item {
+            x: split.pageX + split.at + split.progress * (split.pageX + split.pageW - split.at)
+            y: split.pageY
+            width: split.pageW - split.at
+            height: split.pageH
+            clip: true
+            ShaderEffect {
+                x: -split.at
+                width: split.pageW
+                height: split.pageH
+                property var source: lastPage
             }
         }
     }

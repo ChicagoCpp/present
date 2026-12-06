@@ -179,3 +179,12 @@ TEST(Transitions, SoundAndTheImpactKinds) {
     EXPECT_EQ(map["soundDelayMs"].toInt(), 90);
     EXPECT_TRUE(toVariant(Transition{})["sound"].toString().isEmpty());
 }
+
+TEST(Transitions, SplitPartsTheOldSlideWhereItsTold) {
+    EXPECT_EQ(transitionKind(u"split"), Transition::Kind::Split);
+    EXPECT_EQ(transitionKindName(Transition::Kind::Split), QStringLiteral("split"));
+    EXPECT_DOUBLE_EQ(toVariant(Transition{.kind = Transition::Kind::Split})["splitAt"].toDouble(), 0.5);
+    const QVariantMap map = toVariant(Transition{.kind = Transition::Kind::Split, .splitAt = 0.3});
+    EXPECT_EQ(map["kind"].toString(), QStringLiteral("split"));
+    EXPECT_DOUBLE_EQ(map["splitAt"].toDouble(), 0.3);
+}
