@@ -43,6 +43,7 @@ namespace present::app
 					write({.type = Type::Navigated,
 						   .slide = m_navigator->currentIndex(),
 						   .step = m_navigator->stepIndex()});
+					noteSlideShown();
 				}
 			});
 	}
@@ -84,9 +85,39 @@ namespace present::app
 			.step = m_navigator->stepIndex(),
 		}));
 		m_file.flush();
+
+		// Beside it, when each slide was first shown (see core/SlideTimes.h).
+		// Not having it doesn't stop the input recording.
+		QString timesPath = m_file.fileName();
+		timesPath.replace(timesPath.size() - 6, 6, QStringLiteral("-slides.csv")); // was ".jsonl"
+		m_slideTimes = core::SlideTimes();
+		m_timesFile.setFileName(timesPath);
+		if (m_timesFile.open(QIODevice::WriteOnly | QIODevice::Truncate | QIODevice::Text))
+		{
+			m_timesFile.write(core::SlideTimes::header().toUtf8());
+		}
+		else
+		{
+			qWarning() << "present: can't write slide times to" << timesPath << m_timesFile.errorString();
+		}
+
 		m_clock.start();
+		noteSlideShown(); // the slide the show opens on, at 0:00
 		QCoreApplication::instance()->installEventFilter(this);
 		return m_file.fileName();
+	}
+
+	void InputRecorder::noteSlideShown()
+	{
+		if (!m_timesFile.isOpen())
+		{
+			return;
+		}
+		if (auto const row = m_slideTimes.firstVisit(m_navigator->currentIndex(), m_clock.elapsed(), m_navigator->title()))
+		{
+			m_timesFile.write(row->toUtf8());
+			m_timesFile.flush(); // as the input: a crash keeps what's written
+		}
 	}
 
 	void InputRecorder::stop()
@@ -98,6 +129,7 @@ namespace present::app
 		QCoreApplication::instance()->removeEventFilter(this);
 		write({.type = Type::End});
 		m_file.close();
+		m_timesFile.close();
 		m_window = nullptr;
 	}
 
@@ -109,6 +141,11 @@ namespace present::app
 	QString InputRecorder::filePath() const
 	{
 		return m_file.fileName();
+	}
+
+	QString InputRecorder::slideTimesPath() const
+	{
+		return m_timesFile.fileName();
 	}
 
 	int InputRecorder::eventCount() const

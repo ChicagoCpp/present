@@ -330,6 +330,23 @@ The owner's spec for this "source control widget":
     timestamp) is skipped.
   - Only spontaneous events count, so Qt Quick re-sending an event to an item
     isn't recorded twice.
+- **Slide times** (`core/SlideTimes.h`):
+  - **Asked:** a second file per recording, listing when each slide was
+    *first* reached, as CSV with a time column and a slide-title column.
+    It's for listing a video's chapter times on YouTube. Start a new file
+    each time the show starts.
+  - It's written beside the input recording, with the same name ending
+    `-slides.csv`: a `time,title` header, then the opening slide at
+    `0:00`, then a row only the first time each slide is reached.
+  - Times are YouTube chapter timestamps (`m:ss`, or `h:mm:ss` from an
+    hour), rounded down to the second. They count from the show starting,
+    like `t` in the input recording.
+  - Titles are CSV-quoted only when needed. An untitled slide is written
+    as "Slide n".
+  - Slides are told apart by index, which is fine because the deck isn't
+    edited during a show.
+  - It's tied to "Record Input During Shows": no input recording, no slide
+    times. Replays write neither.
 - **Replay:**
   - From Show > "Replay Recording…" or `present --replay <file>`.
   - It goes to the recorded start and injects each event at its original

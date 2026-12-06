@@ -1,6 +1,7 @@
 #pragma once
 
 #include "present/core/InputRecording.h"
+#include "present/core/SlideTimes.h"
 
 #include <QElapsedTimer>
 #include <QFile>
@@ -45,6 +46,9 @@ namespace present::app
 		void stop();
 		bool isRecording() const;
 		QString filePath() const;
+		/// The slide-times file written beside it (core/SlideTimes.h): when
+		/// each slide was first shown, for a video's chapter list.
+		QString slideTimesPath() const;
 		int eventCount() const;
 
 	protected:
@@ -52,11 +56,15 @@ namespace present::app
 
 	private:
 		void write(core::InputEvent event);
+		/// A slide-times row, if the current slide is shown for the first time.
+		void noteSlideShown();
 		bool belongsToWindow(QObject* object) const;
 
 		core::SlideNavigator* m_navigator = nullptr;
 		QPointer<QWindow> m_window;
 		QFile m_file;
+		QFile m_timesFile;
+		core::SlideTimes m_slideTimes;
 		QElapsedTimer m_clock;
 		int m_count = 0;
 		// The last key press recorded from a ShortcutOverride, to skip its

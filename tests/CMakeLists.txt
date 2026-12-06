@@ -15,6 +15,7 @@ add_executable(present_tests
     core/ScreenCaptureTest.cpp
     core/SlideNavigatorTest.cpp
     core/SlideTemplateTest.cpp
+    core/SlideTimesTest.cpp
     core/SpeakerNotesTest.cpp
     core/SyntaxHighlighterTest.cpp
     core/VideoTest.cpp

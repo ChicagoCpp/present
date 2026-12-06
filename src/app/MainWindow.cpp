@@ -24,6 +24,7 @@
 #include <QDir>
 #include <QDockWidget>
 #include <QFileDialog>
+#include <QFileInfo>
 #include <QFontDatabase>
 #include <QFormLayout>
 #include <QInputDialog>
@@ -589,10 +590,13 @@ namespace present::app
 			{
 				int const events = m_recorder->eventCount();
 				QString const path = m_recorder->filePath();
+				QString const times = QFileInfo(m_recorder->slideTimesPath()).fileName();
 				m_recorder->stop();
-				statusBar()->showMessage(
-					tr("Show input saved: %1 (%2 events)").arg(QDir::toNativeSeparators(path)).arg(events),
-					15000);
+				statusBar()->showMessage(tr("Show input saved: %1 (%2 events); slide times in %3")
+											 .arg(QDir::toNativeSeparators(path))
+											 .arg(events)
+											 .arg(times),
+										 15000);
 			}
 			m_replayer->stop();
 			return;

@@ -239,6 +239,12 @@ Recording and replay of the show's input are in place (`core/InputRecording.h`,
 - **Editor input**: only the show window is recorded. Clicks in the editor
   (e.g. jumping to a slide in the list) aren't, though their `navigated`
   lines are.
+- **Slide times for video chapters** (`-slides.csv`): times count from the
+  show starting. A screen recording that started earlier needs that
+  offset; a "video started at" setting (or a hotkey pressed when the
+  recording starts) could shift every row. Other options: a chapter column,
+  or rows only where a chapter starts (`Presentation::chapterAt`), which
+  would map straight onto YouTube chapters.
 - **Video and capture state**: replay re-creates input, not media. A video's
   position and a live capture's content will differ from the original run.
 

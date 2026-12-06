@@ -20,6 +20,7 @@ qt_add_library(present_core STATIC
     include/present/core/Presentation.h
     include/present/core/SlideNavigator.h
     include/present/core/SlideTemplate.h
+    include/present/core/SlideTimes.h
     src/BulletList.cpp
     src/Chapter.cpp
     src/CodeLayout.cpp
@@ -31,6 +32,7 @@ qt_add_library(present_core STATIC
     src/ScreenCapture.cpp
     src/SlideNavigator.cpp
     src/SlideTemplate.cpp
+    src/SlideTimes.cpp
     src/SourceCode.cpp
     src/SpeakerNotes.cpp
     src/SyntaxHighlighter.cpp
