@@ -61,6 +61,28 @@ step is a still of the current frame, like live capture's.
 its stream (e.g. with `yt-dlp`) would allow pasting a YouTube link. *Deferred:*
 an external tool dependency, and each site's terms of use apply.
 
+## Chapters
+
+Chapters and the footer's progress bar are in place (`core/Chapter.h`,
+`Footer::chapterBar`). Next:
+- **Chapter colour in the editor**: the Chapter box sets the title only.
+  A colour button beside it would set `Chapter::color`; a deck settings
+  dialog would edit the palette (`Presentation::chapterColors()`).
+- **Chapters in the slide list**: a coloured stripe or a group header per
+  chapter in the Slides dock, matching the bar.
+- **An agenda slide**: a template decoration that lists the deck's chapters
+  in their colours, marking the current one. The same data would allow a
+  "chapter title" slide generated per chapter.
+- **Ending a chapter without starting another**: e.g. a closing Q&A
+  section in no chapter. Would need an explicit "no chapter from here"
+  marker on `Slide`.
+- **More progress styles**: segments per slide, a deck-wide bar showing
+  every chapter's colour in proportion, or a vertical bar. Each would be a
+  `ChapterBar` option, drawn in `SlideView.qml`.
+- **Remote viewers**: audience browsers don't show the bar.
+- **Placeholders**: `{chapterNumber}` and `{chapterCount}` ("Part 2 of 4"),
+  if wanted.
+
 ## Steps
 
 ### Steps for other slide elements

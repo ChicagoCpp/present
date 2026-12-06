@@ -183,4 +183,62 @@ void Presentation::setBranding(Branding branding) {
     emit brandingChanged();
 }
 
+std::optional<ChapterProgress> Presentation::chapterAt(int row, int stepIndex) const {
+    if (!isValidIndex(row)) {
+        return std::nullopt;
+    }
+    // The chapter's first slide: the nearest at or before `row` that starts one.
+    int first = row;
+    while (first >= 0 && !m_slides.at(first).chapter) {
+        --first;
+    }
+    if (first < 0) {
+        return std::nullopt;
+    }
+    int last = row;
+    while (last + 1 < count() && !m_slides.at(last + 1).chapter) {
+        ++last;
+    }
+
+    ChapterProgress progress;
+    for (int i = 0; i <= first; ++i) {
+        progress.number += m_slides.at(i).chapter ? 1 : 0;
+    }
+    progress.count = progress.number;
+    for (int i = first + 1; i < count(); ++i) {
+        progress.count += m_slides.at(i).chapter ? 1 : 0;
+    }
+    const Chapter& chapter = *m_slides.at(first).chapter;
+    progress.title = chapter.title;
+    progress.color = !chapter.color.isEmpty() ? chapter.color
+                     : m_chapterColors.isEmpty()
+                         ? defaultChapterColors().front()
+                         : m_chapterColors.at((progress.number - 1) % m_chapterColors.size());
+    progress.firstSlide = first;
+    progress.lastSlide = last;
+    // Each slide is its steps plus the slide as first shown.
+    for (int i = first; i <= last; ++i) {
+        const int positions = int(m_slides.at(i).steps().size()) + 1;
+        progress.positions += positions;
+        if (i < row) {
+            progress.position += positions;
+        } else if (i == row) {
+            progress.position += std::clamp(stepIndex, 0, positions - 1) + 1;
+        }
+    }
+    return progress;
+}
+
+QStringList Presentation::chapterColors() const {
+    return m_chapterColors;
+}
+
+void Presentation::setChapterColors(QStringList colors) {
+    if (colors == m_chapterColors) {
+        return;
+    }
+    m_chapterColors = std::move(colors);
+    emit chapterColorsChanged();
+}
+
 } // namespace present::core

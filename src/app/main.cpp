@@ -47,7 +47,9 @@ namespace
 				.strokeWidth = 2.0},
 			cornerLogo,
 		};
-		content.footer.left = QStringLiteral("Presenter's Present");
+		// The chapter's name; its progress is the bar along the bottom edge
+		// (Footer::chapterBar), in the chapter's colour.
+		content.footer.left = QStringLiteral("Presenter's Present  ·  {chapter}");
 		content.footer.style.color = QStringLiteral("#64748b");
 		// Slides come in from the right, like turning a page; "code" and "busy"
 		// are copies, so theirs do too.
@@ -180,6 +182,7 @@ namespace
 		// It's embarassing that software developers struggle with software meant to share ideas
 		deck.appendSlide(
 			{
+				.chapter = present::core::Chapter{.title = QStringLiteral("Why present")},
 				.entranceTransition = {},
 				.title = QStringLiteral("Slideshows Suck"),
 				.subtitle = QStringLiteral(""),
@@ -189,6 +192,7 @@ namespace
 		);
 		deck.appendSlide(
 			{
+				.chapter = present::core::Chapter{.title = QStringLiteral("Live content")},
 				.entranceTransition = {},
 				.title = QStringLiteral("Screen Capture"),
 				.subtitle = QStringLiteral(""),
@@ -213,6 +217,7 @@ namespace
 		// usage.cpp (2), then Steps.h again (3) before moving to the next slide.
 		deck.appendSlide(
 			{
+				.chapter = present::core::Chapter{.title = QStringLiteral("Code")},
 				.templateKey = QStringLiteral("code"),
 				.title = QStringLiteral("Code Walkthrough"),
 				.notes = QStringLiteral(
@@ -252,6 +257,7 @@ namespace
 		);
 		deck.appendSlide(
 			{
+				.chapter = present::core::Chapter{.title = QStringLiteral("Looks")},
 				// Its own transition, instead of the template's slide from the right.
 				.entranceTransition = present::core::Transition{.kind = present::core::Transition::Kind::Fade, .durationMs = 700},
 				.templateKey = QStringLiteral("busy"),

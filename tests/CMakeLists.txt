@@ -6,6 +6,7 @@ add_executable(present_tests
     TestHelpers.h
     code/CodeListingTest.cpp
     core/BulletListTest.cpp
+    core/ChapterTest.cpp
     core/InputRecordingTest.cpp
     core/PreferencesTest.cpp
     core/CodeCoreTest.cpp

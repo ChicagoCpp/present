@@ -171,10 +171,15 @@ namespace present::app
 		m_transitionCombo->addItem(tr("Slide in from right"), QStringLiteral("right"));
 		m_transitionCombo->addItem(tr("Slide in from top"), QStringLiteral("top"));
 		m_transitionCombo->addItem(tr("Slide in from bottom"), QStringLiteral("bottom"));
+		m_chapterEdit = new QLineEdit;
+		m_chapterEdit->setToolTip(
+			tr("Type a title to start a chapter at this slide; it runs until the next slide that starts one. "
+			   "The footer's bar shows how far through its chapter the show is, in the chapter's colour."));
 		auto* form = new QWidget;
 		auto* layout = new QFormLayout(form);
 		layout->addRow(tr("Template"), m_templateCombo);
 		layout->addRow(tr("Transition"), m_transitionCombo);
+		layout->addRow(tr("Chapter"), m_chapterEdit);
 		layout->addRow(tr("Title"), m_titleEdit);
 		layout->addRow(tr("Body"), m_bodyEdit);
 		auto* propsDock = new QDockWidget(tr("Slide"), this);
@@ -203,6 +208,7 @@ namespace present::app
 			m_titleEdit, &QLineEdit::textEdited, this, &MainWindow::commitEditorsToCurrentSlide);
 		connect(
 			m_templateCombo, &QComboBox::activated, this, &MainWindow::commitEditorsToCurrentSlide);
+		connect(m_chapterEdit, &QLineEdit::textEdited, this, &MainWindow::commitEditorsToCurrentSlide);
 		connect(
 			m_transitionCombo, &QComboBox::activated, this, &MainWindow::commitEditorsToCurrentSlide);
 		connect(m_presentation, &core::Presentation::templatesChanged, this, &MainWindow::refreshTemplateList);
@@ -374,7 +380,19 @@ namespace present::app
 				: 0;
 		// A kind the list doesn't offer (typing) shows as the template's.
 		m_transitionCombo->setCurrentIndex(std::max(0, transitionRow));
+		QString const chapterTitle = slide.chapter ? slide.chapter->title : QString();
+		if (m_chapterEdit->text() != chapterTitle)
+		{
+			m_chapterEdit->setText(chapterTitle);
+		}
+		// On a slide that continues a chapter, say which.
+		auto const chapter = m_presentation->chapterAt(m_navigator->currentIndex());
+		m_chapterEdit->setPlaceholderText(
+			slide.chapter ? tr("(untitled chapter)")
+			: chapter	  ? tr("Continues \"%1\"; type to start a new chapter").arg(chapter->title)
+						  : tr("None; type to start a chapter here"));
 		bool const enabled = m_navigator->hasCurrent();
+		m_chapterEdit->setEnabled(enabled);
 		m_templateCombo->setEnabled(enabled);
 		m_transitionCombo->setEnabled(enabled);
 		m_titleEdit->setEnabled(enabled);
@@ -458,6 +476,23 @@ namespace present::app
 		slide.title = m_titleEdit->text();
 		slide.body = m_bodyEdit->toPlainText();
 		slide.notes = m_notesEdit->toPlainText();
+		// Only when the box was changed, so editing other fields keeps a
+		// chapter started in code without a title.
+		QString const chapterTitle = m_chapterEdit->text();
+		if (chapterTitle != (slide.chapter ? slide.chapter->title : QString()))
+		{
+			if (chapterTitle.isEmpty())
+			{
+				slide.chapter.reset();
+			}
+			else
+			{
+				// Keep its own colour, if it has one.
+				core::Chapter chapter = slide.chapter.value_or(core::Chapter{});
+				chapter.title = chapterTitle;
+				slide.chapter = chapter;
+			}
+		}
 		QString const pickedTemplate = m_templateCombo->currentData().toString();
 		// Leave a key the deck doesn't have (shown as the default) alone unless changed.
 		if (!(pickedTemplate.isEmpty() && m_templateCombo->findData(slide.templateKey) < 0))

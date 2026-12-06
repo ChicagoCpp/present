@@ -118,6 +118,9 @@ namespace present::app
 		QComboBox* m_templateCombo = nullptr;
 		/// The slide's entrance transition; the first item follows the template.
 		QComboBox* m_transitionCombo = nullptr;
+		/// The title of the chapter this slide starts; empty: it continues the
+		/// one before (which the placeholder text names).
+		QLineEdit* m_chapterEdit = nullptr;
 		QPlainTextEdit* m_bodyEdit = nullptr;
 		QPlainTextEdit* m_notesEdit = nullptr;
 		QDockWidget* m_notesDock = nullptr;

@@ -220,6 +220,19 @@ namespace present::core
 					{QStringLiteral("center"), expandPlaceholders(footer.center, m_values)},
 					{QStringLiteral("right"), expandPlaceholders(footer.right, m_values)},
 					{QStringLiteral("style"), style(footer.style)},
+					{QStringLiteral("chapterBar"), chapterBar(footer.chapterBar)},
+				};
+			}
+
+			static QVariantMap chapterBar(ChapterBar const& bar)
+			{
+				return {
+					{QStringLiteral("visible"), bar.visible},
+					{QStringLiteral("bounds"), bar.bounds.toRectF()},
+					{QStringLiteral("trackColor"), bar.trackColor},
+					{QStringLiteral("opacity"), bar.opacity},
+					{QStringLiteral("cornerRadius"), bar.cornerRadius},
+					{QStringLiteral("animationMs"), bar.animationMs},
 				};
 			}
 
@@ -261,6 +274,7 @@ namespace present::core
 			.replace(QStringLiteral("{step}"), QString::number(values.stepIndex))
 			.replace(QStringLiteral("{date}"), QLocale().toString(values.date, QLocale::LongFormat))
 			.replace(QStringLiteral("{presenter}"), values.presenter)
+			.replace(QStringLiteral("{chapter}"), values.chapter)
 			.replace(QStringLiteral("{title}"), values.title);
 	}
 

@@ -74,7 +74,8 @@ Each entry lists what was asked, what was decided, and where it lives.
 
 ### Slides and layout
 - A slide is a plain value type (`core/Slide.h`): title, subtitle, body,
-  notes, template key, optional capture and video, lists of code listings and
+  notes, template key, an optional chapter start, an optional entrance
+  transition, optional capture and video, and lists of code listings and
   bulleted lists. It is copyable and comparable (`operator== = default`).
 - Element bounds are page fractions (`PageRect`), so layouts don't depend on
   resolution.
@@ -222,6 +223,46 @@ The owner's spec for this "source control widget":
     `Qt.callLater`, because `navigated` alone missed the first move, and
     inserted slides shift the index without a move.
 
+### Chapters and the footer's progress bar (`core/Chapter.h`)
+- **Asked:** "Chapters", groups of consecutive slides on one topic. The
+  footer shows a bar from the left whose length is the share of the
+  chapter's steps shown so far. Each chapter has its own colour, so you can
+  see at a glance which slides belong together and how far through a topic
+  the talk is.
+- **Membership:** a slide whose `Slide::chapter` is set *starts* a chapter,
+  which runs until the next slide that starts one. Slides before the first
+  chapter are in none, and show no bar.
+  - **Why mark starts rather than list ranges:** inserting, removing or
+    moving slides can't leave a range pointing at the wrong slides.
+- **Progress** (`Presentation::chapterAt(row, stepIndex)` → `ChapterProgress`)
+  counts *step positions*: a slide is its steps + 1. So every "next" moves
+  the bar, and the bar is full on the chapter's last step of its last slide.
+- **Colour:** the chapter's own `Chapter::color`, else
+  `Presentation::chapterColors()[(number - 1) % size]`. The default palette
+  is `defaultChapterColors()` (8 colours that read on light and dark).
+- **Look:** `Footer::chapterBar` (`ChapterBar`) in the template: visible,
+  bounds (page fractions, default a full-width strip along the bottom edge),
+  trackColor, opacity, cornerRadius and animationMs. It's drawn only when
+  the footer is, so the title template, which has no footer, shows no bar.
+- **QML:** `navigator.chapter` (a map: number, count, title, color,
+  firstSlide, lastSlide, position, positions, fraction), drawn at the end
+  of `SlideView.qml`. Within a chapter the bar animates to each new step.
+  Entering another chapter jumps, so the bar doesn't shrink across a
+  colour change.
+- **`{chapter}`** placeholder: the chapter's title. The demo footer is
+  "Presenter's Present · {chapter}".
+- **Deck-wide dependency:** a slide's chapter progress depends on other
+  slides. The navigator therefore emits `lookChanged` on rows inserted or
+  removed and on `dataChanged` for *any* row, not only the current one.
+  This also keeps `{count}` current.
+- **Editor:** the Slide panel's Chapter box sets the title of the chapter
+  this slide starts. Clearing it makes the slide continue the previous
+  chapter. The placeholder text names the chapter being continued. The box
+  only changes `chapter` when its text changed, so editing other fields
+  keeps an untitled chapter started in code.
+- **Demo chapters:** "Why present", "Live content", "Code" and "Looks". The
+  title slide is in no chapter.
+
 ### Live capture (`core/ScreenCapture.h`, `src/capture`)
 - A slide can mirror a screen, a window or a region live. The source can be
   changed from a button on the element, in the editor or during the show.
@@ -291,8 +332,16 @@ The owner's spec for this "source control widget":
     isn't recorded twice.
 - **Replay:**
   - From Show > "Replay Recording…" or `present --replay <file>`.
-  - It goes to the recorded start, waits about 600 ms for the show, then
-    injects each event on its original timing.
+  - It goes to the recorded start and injects each event at its original
+    `t`, on a clock that starts when the show window appears. That's the
+    same moment the recorder's clock starts, so `t=0` means the same thing
+    in both.
+  - **Asked:** replay at wall-clock time, so that, for example, a video
+    plays for as long as it did live before it's paused. Events are
+    scheduled against that one clock rather than as gaps from the previous
+    event, so delays don't add up, and a stalled event loop catches up.
+    An earlier fixed 600 ms lead-in gave a video autoplaying on the first
+    slide that much extra time.
   - Injection uses QtGui's exported `qt_handleMouseEvent`,
     `qt_handleKeyEvent` and `qt_handleWheelEvent`, the hooks QtTest uses.
     They take the full window-system path, so shortcuts, double-click

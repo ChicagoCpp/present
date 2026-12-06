@@ -3,6 +3,7 @@
 qt_add_library(present_core STATIC
     include/present/core/Branding.h
     include/present/core/BulletList.h
+    include/present/core/Chapter.h
     include/present/core/CodeLayout.h
     include/present/core/InputRecording.h
     include/present/core/LineRange.h
@@ -20,6 +21,7 @@ qt_add_library(present_core STATIC
     include/present/core/SlideNavigator.h
     include/present/core/SlideTemplate.h
     src/BulletList.cpp
+    src/Chapter.cpp
     src/CodeLayout.cpp
     src/InputRecording.cpp
     src/LineRange.cpp

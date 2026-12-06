@@ -21,7 +21,8 @@
 //   - decorations drawn on every slide that uses it: shapes, pictures and
 //     text, behind the content or over it, and places for the deck's logo
 //     and sponsors (Branding.h),
-//   - the footer: on or off, and what it says,
+//   - the footer: on or off, what it says, and a bar showing how far
+//     through its chapter the show is (Chapter.h),
 //   - how its slides come on (a transition), unless a slide says otherwise.
 //
 // Sizes are in page pixels (the page is 1920x1080, scaled to the screen) and
@@ -31,6 +32,7 @@
 // Text in footers and text decorations can use placeholders, filled in for
 // each slide (see expandPlaceholders()):
 //   {slide} {count} {title} {date} {step} {stepCount} {presenter}
+//   {chapter}: the title of the chapter the slide is in (Chapter.h)
 //   {steps}: "  ·  2/4" on a slide with steps, and nothing otherwise
 
 namespace present::core
@@ -211,6 +213,26 @@ namespace present::core
 
 	using Decoration = std::variant<Shape, Picture, Label, Logo, Sponsors>;
 
+	/// How far through its chapter the show is (Chapter.h): a bar in the
+	/// chapter's colour, filled from the left of `bounds` by the share of the
+	/// chapter shown so far. Drawn with the footer, on slides in a chapter.
+	struct ChapterBar
+	{
+		bool visible = true;
+		/// In page fractions, not the footer's: by default the full width of
+		/// the page, along its bottom edge.
+		PageRect bounds{.x = 0.0, .y = 0.988, .width = 1.0, .height = 0.012};
+		/// Behind the unfilled part, e.g. "#1a000000"; empty: nothing.
+		QString trackColor;
+		double opacity = 1.0;
+		double cornerRadius = 0.0; ///< page pixels
+		/// How long the bar takes to grow or shrink to a new step within a
+		/// chapter; 0 jumps. Entering another chapter always jumps.
+		int animationMs = 350;
+
+		friend bool operator==(ChapterBar const&, ChapterBar const&) = default;
+	};
+
 	/// A band of text along the bottom of the page, in three parts; each may use
 	/// placeholders.
 	struct Footer
@@ -221,6 +243,7 @@ namespace present::core
 		QString center;
 		QString right = QStringLiteral("{slide} / {count}{steps}");
 		TextStyle style{.size = 32.0, .color = QStringLiteral("#888888"), .verticalAlign = VAlign::Center};
+		ChapterBar chapterBar;
 
 		friend bool operator==(Footer const&, Footer const&) = default;
 	};
@@ -267,6 +290,7 @@ namespace present::core
 		int stepCount = 0;
 		QDate date = QDate::currentDate();
 		QString presenter; ///< Branding::presenter
+		QString chapter;   ///< Chapter::title of the slide's chapter
 	};
 
 	/// `text` with its placeholders ({slide}, ...) filled in. Unknown ones stay.

@@ -7,7 +7,8 @@ import QtQuick.Window
 // The slide's template (navigator.look; see present::core::SlideTemplate)
 // decides how it looks: background, decorations behind the content, the
 // title, subtitle and body boxes, the content elements (capture, video,
-// code), decorations over them, and the footer, drawn in that order.
+// code), decorations over them, the footer, and the footer's chapter
+// progress bar, drawn in that order.
 //
 // Positions and sizes are fractions of the page, the same units the slide
 // model uses (present::core::PageRect): x = 0.5 is the page's horizontal
@@ -342,6 +343,65 @@ Rectangle {
                         })
                         wrapMode: Text.NoWrap
                     }
+                }
+            }
+
+            // ---- chapter progress ---------------------------------------------------
+            // A bar in the chapter's colour, filled from the left as far as the
+            // show has got through the chapter (navigator.chapter.fraction). It
+            // grows step by step within a chapter, and starts afresh, in the
+            // next chapter's colour, when the show enters another.
+            Item {
+                id: chapterBar
+                readonly property var info: (root.look.footer || {}).chapterBar || ({})
+                readonly property var chapter: root.navigator ? root.navigator.chapter : ({})
+                readonly property rect box: root.boundsOf(info)
+                visible: footer.visible && !!info.visible && (chapter.number || 0) > 0
+                x: box.x * page.width
+                y: box.y * page.height
+                width: box.width * page.width
+                height: box.height * page.height
+                opacity: info.opacity === undefined ? 1 : info.opacity
+
+                // How much is filled now (0 to 1), and in which chapter.
+                property real shown: 0
+                property int shownChapter: 0
+
+                function follow() {
+                    const to = chapter.fraction || 0
+                    const sameChapter = (chapter.number || 0) === shownChapter
+                    grow.stop()
+                    if (sameChapter && (info.animationMs || 0) > 0 && to !== shown) {
+                        grow.from = shown
+                        grow.to = to
+                        grow.duration = info.animationMs
+                        grow.start()
+                    } else {
+                        shown = to
+                    }
+                    shownChapter = chapter.number || 0
+                }
+                onChapterChanged: follow()
+                Component.onCompleted: follow()
+
+                NumberAnimation {
+                    id: grow
+                    target: chapterBar
+                    property: "shown"
+                    easing.type: Easing.OutCubic
+                }
+
+                Rectangle {
+                    anchors.fill: parent
+                    visible: !!chapterBar.info.trackColor
+                    color: chapterBar.info.trackColor || "transparent"
+                    radius: chapterBar.info.cornerRadius || 0
+                }
+                Rectangle {
+                    width: chapterBar.shown * parent.width
+                    height: parent.height
+                    color: chapterBar.chapter.color || "transparent"
+                    radius: chapterBar.info.cornerRadius || 0
                 }
             }
         }

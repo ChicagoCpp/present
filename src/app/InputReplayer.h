@@ -39,9 +39,10 @@ namespace present::app
 		bool load(QString const& path, QString* error);
 		core::Recording const& recording() const;
 
-		/// Goes to where the recording began, waits `leadInMs` (for the window
-		/// to appear), then plays. Recording the show should be off meanwhile.
-		void play(QWindow* window, int leadInMs = 600);
+		/// Goes to where the recording began and plays once `window` is shown
+		/// (at once if it already is), with event times counted from then, as
+		/// the recorder counts them. Recording the show should be off meanwhile.
+		void play(QWindow* window);
 		/// Stops early; finished() still reports.
 		void stop();
 		bool isActive() const;
@@ -67,6 +68,8 @@ namespace present::app
 		QPointer<QWindow> m_window;
 		QElapsedTimer m_clock;
 		QTimer m_timer;
+		/// Waiting for the show to appear before the clock starts.
+		QMetaObject::Connection m_waitForShow;
 		size_t m_next = 0;
 		int m_injected = 0;
 		bool m_active = false;

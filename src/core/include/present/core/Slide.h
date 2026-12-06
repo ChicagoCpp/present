@@ -1,6 +1,7 @@
 #pragma once
 
 #include "present/core/BulletList.h"
+#include "present/core/Chapter.h"
 #include "present/core/ScreenCapture.h"
 #include "present/core/SourceCode.h"
 #include "present/core/Transition.h"
@@ -64,6 +65,10 @@ namespace present::core {
     };
     /// One slide's content. Deliberately a plain value type: easy to copy, compare and test.
     struct Slide {
+        /// Set: this slide starts a chapter, which runs until the next slide
+        /// that starts one (see Chapter.h). Unset: it continues the chapter
+        /// before it, if any.
+        std::optional<Chapter> chapter{};
         /// How the slide comes on when the presenter moves forward to it: fade
         /// or slide in from an edge, over the slide before. None: the
         /// template's (SlideTemplate::transition; see

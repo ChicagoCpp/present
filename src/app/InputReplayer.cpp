@@ -69,7 +69,7 @@ namespace present::app
 		return m_recording;
 	}
 
-	void InputReplayer::play(QWindow* window, int leadInMs)
+	void InputReplayer::play(QWindow* window)
 	{
 		stop();
 		m_window = window;
@@ -78,11 +78,33 @@ namespace present::app
 		m_active = true;
 		emit activeChanged(true);
 		m_navigator->goTo(m_recording.header.slide, m_recording.header.step);
-		QTimer::singleShot(leadInMs, this, &InputReplayer::begin);
+
+		// The recorder's clock starts when the show appears, so replay's does
+		// too: then time 0 is the same moment in both, and a video that
+		// autoplays on the first slide runs as long before each event as it
+		// did live. A fixed wait instead would give it that much extra time.
+		if (window && window->isVisible())
+		{
+			begin();
+		}
+		else if (window)
+		{
+			m_waitForShow = connect(window, &QWindow::visibleChanged, this, [this](bool visible) {
+				if (visible)
+				{
+					begin();
+				}
+			});
+		}
+		else
+		{
+			finish(false);
+		}
 	}
 
 	void InputReplayer::begin()
 	{
+		disconnect(m_waitForShow);
 		if (!m_active)
 		{
 			return;
@@ -204,6 +226,7 @@ namespace present::app
 
 	void InputReplayer::finish(bool stoppedEarly)
 	{
+		disconnect(m_waitForShow);
 		m_timer.stop();
 		m_active = false;
 

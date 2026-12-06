@@ -53,6 +53,11 @@ class SlideNavigator : public QObject {
     /// as toVariant(Transition) gives it. Views play it when the presenter
     /// moves forward onto the slide.
     Q_PROPERTY(QVariantMap entranceTransition READ entranceTransition NOTIFY lookChanged)
+    /// The chapter the current slide is in, and how far through it the
+    /// current step is (Presentation::chapterAt()): number, count, title,
+    /// color, firstSlide, lastSlide, position, positions, and fraction (0 to
+    /// 1). Empty before the first chapter.
+    Q_PROPERTY(QVariantMap chapter READ chapter NOTIFY lookChanged)
 
 public:
     explicit SlideNavigator(Presentation* presentation, QObject* parent = nullptr);
@@ -83,6 +88,7 @@ public:
     QVariantMap look() const;
     QVariantList bulletLists() const;
     QVariantMap entranceTransition() const;
+    QVariantMap chapter() const;
 
 public slots:
     /// Shows slide `index` from its start (step 0). Staying on the same slide
@@ -111,7 +117,8 @@ signals:
     /// Unlike currentChanged, not emitted when the slide is merely edited.
     void navigated();
     /// The current slide's look may have changed: another slide or step, an
-    /// edit, or a template change.
+    /// edit (to any slide: chapters and {count} span the deck), or a
+    /// template, branding or chapter-colour change.
     void lookChanged();
 
 private:

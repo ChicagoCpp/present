@@ -8,6 +8,7 @@
 #include <QStringList>
 
 #include <map>
+#include <optional>
 
 namespace present::core {
 
@@ -69,17 +70,29 @@ public:
     const Branding& branding() const;
     void setBranding(Branding branding);
 
+    /// The chapter slide `row` is in, and how far through it step index
+    /// `stepIndex` of that slide is (see Chapter.h); nothing if the slide is
+    /// before the first chapter, or isn't in the deck. A step index past the
+    /// slide's last step counts as its last.
+    std::optional<ChapterProgress> chapterAt(int row, int stepIndex = 0) const;
+    /// Colours for chapters that don't set their own, by chapter number
+    /// (round again after the last). defaultChapterColors() to begin with.
+    QStringList chapterColors() const;
+    void setChapterColors(QStringList colors);
+
 signals:
     void countChanged();
     /// A template was added, changed or removed, or the default changed.
     void templatesChanged();
     void brandingChanged();
+    void chapterColorsChanged();
 
 private:
     QList<Slide> m_slides;
     std::map<QString, SlideTemplate> m_templates;
     QString m_defaultTemplateKey;
     Branding m_branding;
+    QStringList m_chapterColors = defaultChapterColors();
 };
 
 } // namespace present::core

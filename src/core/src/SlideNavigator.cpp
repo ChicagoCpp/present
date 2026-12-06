@@ -23,6 +23,12 @@ SlideNavigator::SlideNavigator(Presentation* presentation, QObject* parent)
             });
     connect(presentation, &Presentation::templatesChanged, this, &SlideNavigator::lookChanged);
     connect(presentation, &Presentation::brandingChanged, this, &SlideNavigator::lookChanged);
+    connect(presentation, &Presentation::chapterColorsChanged, this, &SlideNavigator::lookChanged);
+    // The current slide's chapter, its progress and {count} depend on other
+    // slides too: one added, removed or edited anywhere can change them.
+    connect(presentation, &QAbstractItemModel::rowsInserted, this, &SlideNavigator::lookChanged);
+    connect(presentation, &QAbstractItemModel::rowsRemoved, this, &SlideNavigator::lookChanged);
+    connect(presentation, &QAbstractItemModel::dataChanged, this, &SlideNavigator::lookChanged);
     // The look's placeholders show the slide and step.
     connect(this, &SlideNavigator::currentChanged, this, &SlideNavigator::lookChanged);
     connect(this, &SlideNavigator::stepChanged, this, &SlideNavigator::lookChanged);
@@ -117,14 +123,34 @@ QVariantMap SlideNavigator::look() const {
     const SlideTemplate fallback;
     const SlideTemplate& slideTemplate = m_presentation ? m_presentation->templateFor(slide) : fallback;
     const Branding branding = m_presentation ? m_presentation->branding() : Branding{};
+    const auto chapter = m_presentation ? m_presentation->chapterAt(m_index, m_stepIndex) : std::nullopt;
     return toVariant(slideTemplate,
                      {.slide = m_index + 1,
                       .count = count(),
                       .title = slide.title,
                       .stepIndex = m_stepIndex,
                       .stepCount = stepCount(),
-                      .presenter = branding.presenter},
+                      .presenter = branding.presenter,
+                      .chapter = chapter ? chapter->title : QString()},
                      branding);
+}
+
+QVariantMap SlideNavigator::chapter() const {
+    const auto chapter = m_presentation ? m_presentation->chapterAt(m_index, m_stepIndex) : std::nullopt;
+    if (!chapter) {
+        return {};
+    }
+    return {
+        {QStringLiteral("number"), chapter->number},
+        {QStringLiteral("count"), chapter->count},
+        {QStringLiteral("title"), chapter->title},
+        {QStringLiteral("color"), chapter->color},
+        {QStringLiteral("firstSlide"), chapter->firstSlide},
+        {QStringLiteral("lastSlide"), chapter->lastSlide},
+        {QStringLiteral("position"), chapter->position},
+        {QStringLiteral("positions"), chapter->positions},
+        {QStringLiteral("fraction"), chapter->fraction()},
+    };
 }
 
 QVariantMap SlideNavigator::entranceTransition() const {
