@@ -19,6 +19,11 @@ namespace present::media
 	class VideoPlayer;
 } // namespace present::media
 
+namespace present::code
+{
+	class CodeLoader;
+} // namespace present::code
+
 namespace present::app
 {
 	/// The full-screen presentation output: a separate top-level Qt Quick window
@@ -30,7 +35,7 @@ namespace present::app
 	public:
 		SlideShowWindow(
 			core::SlideNavigator* navigator, capture::CaptureManager* capture,
-			media::VideoPlayer* player);
+			media::VideoPlayer* player, code::CodeLoader* codeLoader);
 
 		void showOn(QScreen* screen);
 	};

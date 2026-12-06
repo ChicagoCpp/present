@@ -4,10 +4,14 @@
 add_executable(present_tests
     main.cpp
     TestHelpers.h
+    code/CodeListingTest.cpp
+    core/CodeCoreTest.cpp
     core/PageRectTest.cpp
     core/PresentationTest.cpp
     core/ScreenCaptureTest.cpp
     core/SlideNavigatorTest.cpp
+    core/SpeakerNotesTest.cpp
+    core/SyntaxHighlighterTest.cpp
     core/VideoTest.cpp
     media/AudioDspTest.cpp
     media/VirtualCameraTest.cpp
@@ -20,6 +24,7 @@ target_link_libraries(present_tests PRIVATE
     present::core
     present::remote
     present::media
+    present::code
     present::vcam_protocol
     httplib::httplib     # used as an HTTP client in RemoteServerTest
     Qt6::WebSockets

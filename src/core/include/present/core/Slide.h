@@ -1,14 +1,17 @@
 #pragma once
 
 #include "present/core/ScreenCapture.h"
+#include "present/core/SourceCode.h"
 
 #include <QString>
 #include <QUrl>
 
+#include <algorithm>
 #include <cmath>
 #include <limits>
 #include <optional>
 #include <utility>
+#include <vector>
 
 namespace present::core {
 
@@ -57,11 +60,6 @@ namespace present::core {
     struct Image {
         QUrl location;
     };
-    struct SourceCodeReference {
-        QUrl location;
-
-    };
-
     struct Transition {
         friend bool operator==(const Transition&, const Transition&) = default;
     };
@@ -74,6 +72,23 @@ namespace present::core {
         QString notes{}; ///< Speaker notes: shown to the presenter, never to the audience.
         std::optional<ScreenCapture> screenCapture{}; ///< live desktop mirror, if the slide has one
         std::optional<Video> video{}; ///< video clip, if the slide has one
+        std::vector<SourceCode> code{}; ///< source code listings, in drawing order
+
+        /// The slide's steps (see Steps.h): every step number its elements
+        /// use, ascending, without duplicates and without 0 (the initial state).
+        std::vector<int> steps() const {
+            std::vector<int> result;
+            for (const SourceCode& listing : code) {
+                for (const CodeHighlight& highlight : listing.highlights) {
+                    if (highlight.step > 0) {
+                        result.push_back(highlight.step);
+                    }
+                }
+            }
+            std::sort(result.begin(), result.end());
+            result.erase(std::unique(result.begin(), result.end()), result.end());
+            return result;
+        }
 
         friend bool operator==(const Slide&, const Slide&) = default;
     };

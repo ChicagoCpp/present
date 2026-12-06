@@ -83,6 +83,7 @@ Rectangle {
                 anchors.verticalCenter: parent.verticalCenter
                 font.pixelSize: 36
                 padding: 12
+                focusPolicy: Qt.NoFocus // keys stay with the slide show
                 text: root.player && root.player.playing ? "❚❚" : "▶"
                 onClicked: root.player.togglePlayback()
             }
@@ -91,6 +92,7 @@ Rectangle {
                 anchors.verticalCenter: parent.verticalCenter
                 width: parent.width - x - timeLabel.width - parent.spacing
                 height: 64
+                focusPolicy: Qt.NoFocus
                 from: 0
                 to: root.player ? Math.max(1, root.player.duration) : 1
                 value: root.player ? root.player.position : 0

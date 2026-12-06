@@ -4,6 +4,7 @@
 
 #include <QObject>
 #include <QPointer>
+#include <QVariantList>
 
 namespace present::core {
 
@@ -28,6 +29,15 @@ class SlideNavigator : public QObject {
     Q_PROPERTY(bool hasVideo READ hasVideo NOTIFY currentChanged)
     /// The video's placement in page fractions (see PageRect); null without one.
     Q_PROPERTY(QRectF videoBounds READ videoBounds NOTIFY currentChanged)
+    Q_PROPERTY(int codeCount READ codeCount NOTIFY currentChanged)
+    /// Each code listing's placement in page fractions (QRectF), in order.
+    Q_PROPERTY(QVariantList codeBounds READ codeBounds NOTIFY currentChanged)
+    /// Position within the current slide's steps (see Steps.h): 0 is the slide
+    /// as first shown, stepCount() is after its last step.
+    Q_PROPERTY(int stepIndex READ stepIndex NOTIFY stepChanged)
+    Q_PROPERTY(int stepCount READ stepCount NOTIFY stepChanged)
+    /// The step number in effect (the author's numbering); 0 before the first step.
+    Q_PROPERTY(int step READ step NOTIFY stepChanged)
 
 public:
     explicit SlideNavigator(Presentation* presentation, QObject* parent = nullptr);
@@ -49,19 +59,39 @@ public:
     QRectF screenCaptureBounds() const;
     bool hasVideo() const;
     QRectF videoBounds() const;
+    int codeCount() const;
+    QVariantList codeBounds() const;
+    int stepIndex() const;
+    int stepCount() const;
+    int step() const;
 
 public slots:
+    /// Shows slide `index` from its start (step 0). Staying on the same slide
+    /// keeps its step.
     void setCurrentIndex(int index);
+    /// The next step of this slide, or else the next slide.
     void next();
+    /// The previous step of this slide, or else the previous slide after its
+    /// last step (as it looked when we left it).
     void previous();
+    /// The next or previous slide from its start, skipping steps.
+    void nextSlide();
+    void previousSlide();
     void first();
     void last();
 
 signals:
     /// Emitted when the current index changes or the current slide's content changes.
     void currentChanged();
+    /// Emitted when stepIndex, stepCount or step may have changed.
+    void stepChanged();
+    /// Emitted when the presenter moves: to another slide or another step.
+    /// Unlike currentChanged, not emitted when the slide is merely edited.
+    void navigated();
 
 private:
+    void goTo(int index, int stepIndex);
+    int stepCountOf(int index) const;
     void onRowsInserted(int first, int last);
     void onRowsRemoved(int first, int last);
     void onModelReset();
@@ -70,6 +100,7 @@ private:
 
     QPointer<Presentation> m_presentation;
     int m_index = -1;
+    int m_stepIndex = 0;
 };
 
 } // namespace present::core

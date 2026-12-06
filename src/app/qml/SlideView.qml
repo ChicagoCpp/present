@@ -16,6 +16,10 @@ Rectangle {
     property QtObject capture: null
     // A present::media::VideoPlayer, set from C++ (optional).
     property QtObject player: null
+    // A present::code::CodeLoader, set from C++ (optional).
+    property QtObject codeLoader: null
+    // The system's fixed-width font family, set from C++.
+    property string monospaceFamily: "monospace"
 
     readonly property bool showsCapture: navigator !== null && navigator.hasScreenCapture
     readonly property bool showsVideo: navigator !== null && navigator.hasVideo
@@ -95,6 +99,22 @@ Rectangle {
             height: bounds.height * page.height
         }
 
+        // Code listings, drawn in order (later ones on top).
+        Repeater {
+            model: root.navigator ? root.navigator.codeCount : 0
+            delegate: CodeView {
+                required property int index
+                navigator: root.navigator
+                loader: root.codeLoader
+                elementIndex: index
+                monospaceFamily: root.monospaceFamily
+                x: listingBounds.x * page.width
+                y: listingBounds.y * page.height
+                width: listingBounds.width * page.width
+                height: listingBounds.height * page.height
+            }
+        }
+
         Text {
             anchors.right: parent.right
             anchors.bottom: parent.bottom
@@ -102,8 +122,12 @@ Rectangle {
             anchors.bottomMargin: 0.0444 * page.height
             font.pixelSize: 32
             color: "#888888"
+            // "3 / 12", and on a slide with steps, which step: "3 / 12 · 2/4".
             text: root.navigator && root.navigator.count > 0
-                  ? (root.navigator.currentIndex + 1) + " / " + root.navigator.count : ""
+                  ? (root.navigator.currentIndex + 1) + " / " + root.navigator.count
+                    + (root.navigator.stepCount > 0
+                       ? "  ·  " + root.navigator.stepIndex + "/" + root.navigator.stepCount : "")
+                  : ""
         }
     }
 }

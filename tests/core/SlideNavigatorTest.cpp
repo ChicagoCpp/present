@@ -144,3 +144,104 @@ TEST_F(SlideNavigatorTest, ExposesCurrentSlidesVideo)
 	EXPECT_TRUE(nav.hasVideo());
 	EXPECT_EQ(nav.videoBounds(), QRectF(0.1, 0.2, 0.3, 0.4));
 }
+
+namespace {
+
+/// A slide whose code listings define steps `stepNumbers` (author's numbering).
+Slide slideWithSteps(const char* title, std::vector<int> stepNumbers) {
+    Slide s = slide(title);
+    present::core::SourceCode listing;
+    for (int number : stepNumbers) {
+        listing.highlights.push_back({.step = number, .lines = {{1, 1}}});
+    }
+    s.code.push_back(listing);
+    return s;
+}
+
+} // namespace
+
+TEST_F(SlideNavigatorTest, NextWalksThroughStepsBeforeTheNextSlide) {
+    deck.setSlide(0, slideWithSteps("A", {10, 20}));
+    int navigations = 0;
+    QObject::connect(&nav, &SlideNavigator::navigated, [&] { ++navigations; });
+    EXPECT_EQ(nav.stepCount(), 2);
+    EXPECT_EQ(nav.stepIndex(), 0);
+    EXPECT_EQ(nav.step(), 0);
+
+    nav.next();
+    EXPECT_EQ(nav.currentIndex(), 0);
+    EXPECT_EQ(nav.stepIndex(), 1);
+    EXPECT_EQ(nav.step(), 10) << "the author's step number";
+    nav.next();
+    EXPECT_EQ(nav.step(), 20);
+    nav.next();
+    EXPECT_EQ(nav.currentIndex(), 1);
+    EXPECT_EQ(nav.stepIndex(), 0);
+    EXPECT_EQ(nav.stepCount(), 0);
+    EXPECT_EQ(navigations, 3);
+}
+
+TEST_F(SlideNavigatorTest, PreviousStepsBackThenShowsThePreviousSlideFullyStepped) {
+    deck.setSlide(0, slideWithSteps("A", {1, 2, 3}));
+    nav.setCurrentIndex(1);
+    nav.previous();
+    EXPECT_EQ(nav.currentIndex(), 0);
+    EXPECT_EQ(nav.stepIndex(), 3) << "as the slide looked when we left it";
+    nav.previous();
+    EXPECT_EQ(nav.stepIndex(), 2);
+    nav.previous();
+    nav.previous();
+    EXPECT_EQ(nav.stepIndex(), 0);
+    nav.previous();
+    EXPECT_EQ(nav.currentIndex(), 0) << "nowhere before the first step of the first slide";
+}
+
+TEST_F(SlideNavigatorTest, SlideJumpsStartAtStepZero) {
+    deck.setSlide(1, slideWithSteps("B", {1, 2}));
+    nav.nextSlide();
+    EXPECT_EQ(nav.currentIndex(), 1);
+    EXPECT_EQ(nav.stepIndex(), 0);
+    nav.next();
+    nav.nextSlide();
+    EXPECT_EQ(nav.currentIndex(), 2);
+    nav.previousSlide();
+    EXPECT_EQ(nav.stepIndex(), 0);
+    nav.next();
+    nav.setCurrentIndex(0);
+    nav.setCurrentIndex(1);
+    EXPECT_EQ(nav.stepIndex(), 0);
+}
+
+TEST_F(SlideNavigatorTest, EditingKeepsTheStepWithoutNavigating) {
+    deck.setSlide(0, slideWithSteps("A", {1, 2, 3}));
+    nav.next();
+    nav.next();
+    int navigations = 0;
+    QObject::connect(&nav, &SlideNavigator::navigated, [&] { ++navigations; });
+
+    deck.setSlide(0, slideWithSteps("A2", {1, 2, 3}));
+    EXPECT_EQ(nav.stepIndex(), 2);
+    deck.setSlide(0, slideWithSteps("A3", {5}));
+    EXPECT_EQ(nav.stepIndex(), 1) << "clamped when steps go away";
+    EXPECT_EQ(navigations, 0);
+}
+
+TEST_F(SlideNavigatorTest, InsertingBeforeKeepsTheStep) {
+    deck.setSlide(1, slideWithSteps("B", {1, 2}));
+    nav.setCurrentIndex(1);
+    nav.next();
+    deck.insertSlide(0, slide("Intro"));
+    EXPECT_EQ(nav.title(), "B");
+    EXPECT_EQ(nav.stepIndex(), 1);
+}
+
+TEST_F(SlideNavigatorTest, ExposesCodeListings) {
+    EXPECT_EQ(nav.codeCount(), 0);
+    Slide withCode = deck.slide(0);
+    withCode.code.push_back({.bounds = {.x = 0.1, .y = 0.2, .width = 0.3, .height = 0.4}});
+    withCode.code.push_back({});
+    deck.setSlide(0, withCode);
+    EXPECT_EQ(nav.codeCount(), 2);
+    ASSERT_EQ(nav.codeBounds().size(), 2);
+    EXPECT_EQ(nav.codeBounds()[0].toRectF(), QRectF(0.1, 0.2, 0.3, 0.4));
+}

@@ -14,6 +14,7 @@ qt_add_executable(present
     AudioMixerPanel.cpp
 )
 
+set_source_files_properties(qml/CodeStyle.qml PROPERTIES QT_QML_SINGLETON_TYPE TRUE)
 qt_add_qml_module(present
     URI Present.Ui
     VERSION 1.0
@@ -22,6 +23,8 @@ qt_add_qml_module(present
         qml/SlideShow.qml
         qml/LiveCapture.qml
         qml/VideoClip.qml
+        qml/CodeView.qml
+        qml/CodeStyle.qml
 )
 
 target_link_libraries(present PRIVATE
@@ -29,14 +32,16 @@ target_link_libraries(present PRIVATE
     present::remote
     present::capture
     present::media
+    present::code
     Qt6::Widgets
     Qt6::Quick
     Qt6::QuickWidgets
 )
 target_compile_definitions(present PRIVATE
     PRESENT_VERSION="${PROJECT_VERSION}"
-    # Demo media for the built-in deck (main.cpp), found in the source tree.
-    PRESENT_ASSETS_DIR="${PROJECT_SOURCE_DIR}/assets")
+    # Demo media and code for the built-in deck (main.cpp), found in the source tree.
+    PRESENT_ASSETS_DIR="${PROJECT_SOURCE_DIR}/assets"
+    PRESENT_SOURCE_DIR="${PROJECT_SOURCE_DIR}")
 if(TARGET present_vcam)
     # Build the camera DLL with the app; scripts/register_vcam.ps1 installs it.
     add_dependencies(present present_vcam)

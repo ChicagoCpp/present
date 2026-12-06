@@ -9,28 +9,32 @@ SlideView {
     focus: true
     color: "black"
 
-    Keys.onPressed: (event) => {
-        if (!show.navigator) {
-            return
-        }
-        switch (event.key) {
-        case Qt.Key_Right: case Qt.Key_Down: case Qt.Key_Space: case Qt.Key_PageDown:
-            show.navigator.next(); break
-        case Qt.Key_Left: case Qt.Key_Up: case Qt.Key_Backspace: case Qt.Key_PageUp:
-            show.navigator.previous(); break
-        case Qt.Key_Home:
-            show.navigator.first(); break
-        case Qt.Key_End:
-            show.navigator.last(); break
-        case Qt.Key_Escape:
-            show.exitRequested(); break
-        case Qt.Key_K: case Qt.Key_P:
-            if (show.player && show.navigator.hasVideo) show.player.togglePlayback()
-            break
-        default:
-            return
-        }
-        event.accepted = true
+    // Window-wide shortcuts rather than Keys on this item: they work whichever
+    // item has the keyboard focus (a clicked video slider or button, an open
+    // menu), and a focused control can't take the keys for itself.
+    Shortcut {
+        sequences: [StandardKey.Cancel, "Q"]
+        onActivated: show.exitRequested()
+    }
+    Shortcut {
+        sequences: ["Right", "Down", "Space", "PgDown", "N"]
+        onActivated: if (show.navigator) show.navigator.next()
+    }
+    Shortcut {
+        sequences: ["Left", "Up", "Backspace", "PgUp"]
+        onActivated: if (show.navigator) show.navigator.previous()
+    }
+    Shortcut {
+        sequence: "Home"
+        onActivated: if (show.navigator) show.navigator.first()
+    }
+    Shortcut {
+        sequence: "End"
+        onActivated: if (show.navigator) show.navigator.last()
+    }
+    Shortcut {
+        sequences: ["K", "P"]
+        onActivated: if (show.player && show.navigator && show.navigator.hasVideo) show.player.togglePlayback()
     }
 
     // Below the slide content (z: -1): clicks on controls (video, capture source)

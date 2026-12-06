@@ -6,6 +6,7 @@
 #include <optional>
 
 class QAction;
+class QDockWidget;
 class QLabel;
 class QLineEdit;
 class QListView;
@@ -35,6 +36,11 @@ namespace present::media
 	class VirtualCamera;
 } // namespace present::media
 
+namespace present::code
+{
+	class CodeLoader;
+} // namespace present::code
+
 namespace present::app
 {
 	class SlideShowWindow;
@@ -56,6 +62,10 @@ namespace present::app
 
 		void syncEditorsFromCurrentSlide();
 		void commitEditorsToCurrentSlide();
+		/// Marks the current step's part of the speaker notes (see
+		/// core/SpeakerNotes.h), scrolls it into view if scroll (on navigation,
+		/// not while typing), and shows the slide and step in the title.
+		void followNotesToStep(bool scroll);
 		void addSlide();
 		void deleteSlide();
 		void startSlideShow();
@@ -65,6 +75,10 @@ namespace present::app
 		void addVideoFromUrl();
 		void addVideoFile();
 		void setCurrentVideo(std::optional<QUrl> const& location);
+		void addCodeFile();
+		void addCodeFromUrl();
+		void addCode(QUrl const& location);
+		void removeCode();
 
 		core::Presentation* m_presentation;
 		core::SlideNavigator* m_navigator;
@@ -73,6 +87,7 @@ namespace present::app
 		media::VideoPlayer* m_player;
 		media::AudioMixer* m_mixer;
 		media::VirtualCamera* m_camera;
+		code::CodeLoader* m_codeLoader;
 		SlideShowWindow* m_slideShow = nullptr;
 
 		QQuickWidget* m_canvas = nullptr;
@@ -80,6 +95,7 @@ namespace present::app
 		QLineEdit* m_titleEdit = nullptr;
 		QPlainTextEdit* m_bodyEdit = nullptr;
 		QPlainTextEdit* m_notesEdit = nullptr;
+		QDockWidget* m_notesDock = nullptr;
 		QLabel* m_remoteStatus = nullptr;
 		QAction* m_addCapture = nullptr;
 		QAction* m_removeCapture = nullptr;
@@ -87,6 +103,10 @@ namespace present::app
 		QAction* m_addVideoFile = nullptr;
 		QAction* m_removeVideo = nullptr;
 		QAction* m_playVideo = nullptr;
+		QAction* m_addCodeFile = nullptr;
+		QAction* m_addCodeUrl = nullptr;
+		QAction* m_removeCode = nullptr;
+		QAction* m_endSlideShow = nullptr; ///< enabled while the show is visible
 		bool m_syncing = false; ///< true while we push model -> editors, to ignore the echo
 	};
 } // namespace present::app

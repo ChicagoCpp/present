@@ -79,6 +79,7 @@ Rectangle {
         // the control large enough to hit at small scales.
         font.pixelSize: 36
         padding: 18
+        focusPolicy: Qt.NoFocus // keys stay with the slide show
         text: qsTr("⧉ Source")
         visible: hover.hovered || sourceMenu.visible
         opacity: 0.92

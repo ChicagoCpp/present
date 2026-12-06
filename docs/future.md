@@ -61,6 +61,47 @@ step is a still of the current frame, like live capture's.
 its stream (e.g. with `yt-dlp`) would allow pasting a YouTube link. *Deferred:*
 an external tool dependency, and each site's terms of use apply.
 
+## Steps
+
+### Steps for other slide elements
+Only code listings have steps so far. Body bullets appearing one at a time, a
+video starting or pausing, a live capture appearing or switching source, and
+an element fading in or out all fit the same model: the element lists states
+tagged with the author's step numbers, `Slide::steps()` gathers them, and the
+element shows `stateAt(states, navigator.step())` (`core/Steps.h`). Each needs
+its states added to its struct and `Slide::steps()` taught about them.
+
+### Steps for remote viewers
+Audience browsers get the slide, but not its step, so they don't see code
+highlights move. `SlideState` would need the step, and the viewer the listing.
+
+## Code listings
+
+### Animate code between versions
+Steps currently move a highlight over fixed code. Animating between two
+versions of the code (lines sliding to their new places, new ones fading in;
+Keynote's Magic Move, Code Hike, Slidev's `magic-move`) would show a change
+being made. Needs a line diff between the versions and per-line animation in
+`CodeView.qml`. *Deferred:* the steps model and fades come first.
+
+### KSyntaxHighlighting as a highlighting backend
+Our highlighter (`core/SyntaxHighlighter`) knows a handful of languages. KDE's
+KSyntaxHighlighting (a Qt library, MIT) has definitions for hundreds and
+handles nesting properly. It could fill the same `highlight()` interface, with
+its token styles mapped to `TokenKind`. *Deferred:* another dependency to
+build on every platform; ours covers the languages in our talks.
+
+### Deck styles
+The look of code listings is in one QML singleton, `CodeStyle.qml` (colours,
+dimming, animation), and token colours in `code::CodeTheme`. Qt Style Sheets
+only style Qt Widgets, not Qt Quick, so a deck-wide style would need its own
+format (CSS-like or JSON) that a loader writes into `CodeStyle` and its
+siblings for titles, bodies and so on, and saved with the deck.
+
+### Authentication for remote code
+`CodeLoader` fetches http(s) URLs without credentials. Private repositories
+need tokens (e.g. a GitHub token in the OS keychain), added per host.
+
 ## Platform
 
 ### macOS screen-recording permission UX

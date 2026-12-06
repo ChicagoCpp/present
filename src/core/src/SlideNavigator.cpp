@@ -78,6 +78,56 @@ QRectF SlideNavigator::videoBounds() const {
     return video ? video->bounds.toRectF() : QRectF();
 }
 
+int SlideNavigator::codeCount() const {
+    return int(currentSlide().code.size());
+}
+
+QVariantList SlideNavigator::codeBounds() const {
+    QVariantList bounds;
+    for (const SourceCode& listing : currentSlide().code) {
+        bounds.append(listing.bounds.toRectF());
+    }
+    return bounds;
+}
+
+int SlideNavigator::stepIndex() const {
+    return m_stepIndex;
+}
+
+int SlideNavigator::stepCount() const {
+    return stepCountOf(m_index);
+}
+
+int SlideNavigator::step() const {
+    const std::vector<int> steps = currentSlide().steps();
+    return m_stepIndex > 0 && m_stepIndex <= int(steps.size()) ? steps[size_t(m_stepIndex - 1)] : 0;
+}
+
+int SlideNavigator::stepCountOf(int index) const {
+    return m_presentation && m_presentation->isValidIndex(index)
+               ? int(m_presentation->slide(index).steps().size())
+               : 0;
+}
+
+void SlideNavigator::goTo(int index, int stepIndex) {
+    if (count() == 0) {
+        return;
+    }
+    index = std::clamp(index, 0, count() - 1);
+    stepIndex = std::clamp(stepIndex, 0, stepCountOf(index));
+    const bool slideMoved = index != m_index;
+    const bool stepMoved = stepIndex != m_stepIndex;
+    m_index = index;
+    m_stepIndex = stepIndex;
+    if (slideMoved) {
+        emit currentChanged();
+    }
+    if (slideMoved || stepMoved) {
+        emit stepChanged();
+        emit navigated();
+    }
+}
+
 void SlideNavigator::setCurrentIndex(int index) {
     if (count() == 0) {
         return;
@@ -86,24 +136,43 @@ void SlideNavigator::setCurrentIndex(int index) {
     if (index == m_index) {
         return;
     }
-    m_index = index;
-    emit currentChanged();
+    goTo(index, 0);
 }
 
 void SlideNavigator::next() {
-    setCurrentIndex(m_index + 1);
+    if (m_stepIndex < stepCount()) {
+        goTo(m_index, m_stepIndex + 1);
+    } else if (m_index + 1 < count()) {
+        goTo(m_index + 1, 0);
+    }
 }
 
 void SlideNavigator::previous() {
-    setCurrentIndex(m_index - 1);
+    if (m_stepIndex > 0) {
+        goTo(m_index, m_stepIndex - 1);
+    } else if (m_index > 0) {
+        goTo(m_index - 1, stepCountOf(m_index - 1));
+    }
+}
+
+void SlideNavigator::nextSlide() {
+    if (m_index + 1 < count()) {
+        goTo(m_index + 1, 0);
+    }
+}
+
+void SlideNavigator::previousSlide() {
+    if (m_index > 0) {
+        goTo(m_index - 1, 0);
+    }
 }
 
 void SlideNavigator::first() {
-    setCurrentIndex(0);
+    goTo(0, 0);
 }
 
 void SlideNavigator::last() {
-    setCurrentIndex(count() - 1);
+    goTo(count() - 1, 0);
 }
 
 void SlideNavigator::onRowsInserted(int first, int last) {
@@ -135,14 +204,25 @@ void SlideNavigator::onModelReset() {
 
 void SlideNavigator::onDataChanged(int first, int last) {
     if (m_index >= first && m_index <= last) {
+        // An edit can add or remove steps: stay on the same step if it's still there.
+        m_stepIndex = std::min(m_stepIndex, stepCount());
         emit currentChanged();
+        emit stepChanged();
     }
 }
 
 void SlideNavigator::clampAndNotify(int previousIndex, bool contentChanged) {
     m_index = count() == 0 ? -1 : std::clamp(m_index, 0, count() - 1);
+    // contentChanged: a different slide is showing, so start it from the top.
+    // Otherwise the same slide only moved to another index; keep its step.
+    const bool otherSlide = contentChanged || previousIndex < 0;
+    m_stepIndex = otherSlide ? 0 : std::min(m_stepIndex, stepCount());
     if (contentChanged || m_index != previousIndex) {
         emit currentChanged();
+        emit stepChanged();
+        if (otherSlide) {
+            emit navigated();
+        }
     }
 }
 

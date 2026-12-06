@@ -4,8 +4,10 @@
 #include "RegionSelector.h"
 #include "SlideShowWindow.h"
 #include "present/capture/CaptureManager.h"
+#include "present/code/CodeLoader.h"
 #include "present/core/Presentation.h"
 #include "present/core/SlideNavigator.h"
+#include "present/core/SpeakerNotes.h"
 #include "present/media/AudioMixer.h"
 #include "present/media/VideoPlayer.h"
 #include "present/media/VirtualCamera.h"
@@ -15,6 +17,7 @@
 #include <QApplication>
 #include <QDockWidget>
 #include <QFileDialog>
+#include <QFontDatabase>
 #include <QFormLayout>
 #include <QInputDialog>
 #include <QGuiApplication>
@@ -28,9 +31,11 @@
 #include <QQuickItem>
 #include <QQuickWidget>
 #include <QScreen>
+#include <QScrollBar>
 #include <QSignalBlocker>
 #include <QStatusBar>
 #include <QStringList>
+#include <QTextBlock>
 #include <QToolBar>
 
 namespace present::app
@@ -44,6 +49,7 @@ namespace present::app
 		, m_player(new media::VideoPlayer(m_navigator, this))
 		, m_mixer(new media::AudioMixer(this))
 		, m_camera(new media::VirtualCamera(this))
+		, m_codeLoader(new code::CodeLoader(this))
 	{
 		// The video's sound also goes into the microphone mix, and its picture
 		// to the virtual camera.
@@ -96,6 +102,9 @@ namespace present::app
 			"navigator", QVariant::fromValue<QObject*>(m_navigator));
 		m_canvas->rootObject()->setProperty("capture", QVariant::fromValue<QObject*>(m_capture));
 		m_canvas->rootObject()->setProperty("player", QVariant::fromValue<QObject*>(m_player));
+		m_canvas->rootObject()->setProperty("codeLoader", QVariant::fromValue<QObject*>(m_codeLoader));
+		m_canvas->rootObject()->setProperty(
+			"monospaceFamily", QFontDatabase::systemFont(QFontDatabase::FixedFont).family());
 		setCentralWidget(m_canvas);
 	}
 
@@ -134,10 +143,13 @@ namespace present::app
 		// Speaker notes.
 		m_notesEdit = new QPlainTextEdit;
 		m_notesEdit->setPlaceholderText(tr("Speaker notes (never shown to the audience)"));
-		auto* notesDock = new QDockWidget(tr("Speaker Notes"), this);
-		notesDock->setObjectName(QStringLiteral("notesDock"));
-		notesDock->setWidget(m_notesEdit);
-		addDockWidget(Qt::BottomDockWidgetArea, notesDock);
+		m_notesEdit->setToolTip(
+			tr("Start a line with a step number in brackets, e.g. \"[2]\", to have that step's "
+			   "notes marked and scrolled into view as you step through the slide."));
+		m_notesDock = new QDockWidget(tr("Speaker Notes"), this);
+		m_notesDock->setObjectName(QStringLiteral("notesDock"));
+		m_notesDock->setWidget(m_notesEdit);
+		addDockWidget(Qt::BottomDockWidgetArea, m_notesDock);
 
 		// Microphone + video audio mix, for a virtual microphone.
 		auto* mixerDock = new QDockWidget(tr("Audio Mixer"), this);
@@ -153,6 +165,8 @@ namespace present::app
 		connect(
 			m_notesEdit, &QPlainTextEdit::textChanged, this,
 			&MainWindow::commitEditorsToCurrentSlide);
+		connect(m_navigator, &core::SlideNavigator::stepChanged, this, [this] { followNotesToStep(false); });
+		connect(m_navigator, &core::SlideNavigator::navigated, this, [this] { followNotesToStep(true); });
 	}
 
 	void MainWindow::createActions()
@@ -181,11 +195,37 @@ namespace present::app
 		m_playVideo = slideMenu->addAction(
 			tr("&Play/Pause Video"), m_player, &media::VideoPlayer::togglePlayback);
 		m_playVideo->setShortcut(QKeySequence(Qt::CTRL | Qt::SHIFT | Qt::Key_Space));
+		slideMenu->addSeparator();
+		m_addCodeFile = slideMenu->addAction(tr("Add &Code File…"), this, &MainWindow::addCodeFile);
+		m_addCodeUrl =
+			slideMenu->addAction(tr("Add Code from U&RL…"), this, &MainWindow::addCodeFromUrl);
+		m_removeCode = slideMenu->addAction(tr("Remove All C&ode"), this, &MainWindow::removeCode);
+		slideMenu->addSeparator();
+		// Steps (e.g. a code highlight moving through the code); see core/Steps.h.
+		QAction* nextStep = slideMenu->addAction(
+			tr("Ne&xt Step"), m_navigator, &core::SlideNavigator::next);
+		nextStep->setShortcut(QKeySequence(Qt::CTRL | Qt::ALT | Qt::Key_Right));
+		QAction* previousStep = slideMenu->addAction(
+			tr("Previous S&tep"), m_navigator, &core::SlideNavigator::previous);
+		previousStep->setShortcut(QKeySequence(Qt::CTRL | Qt::ALT | Qt::Key_Left));
 
 		QMenu* showMenu = menuBar()->addMenu(tr("S&how"));
 		QAction* start =
 			showMenu->addAction(tr("&Start Slide Show"), this, &MainWindow::startSlideShow);
 		start->setShortcut(QKeySequence(Qt::Key_F5));
+		// Esc here too: with the show on another screen, a click on the editor
+		// takes the keyboard from the show.
+		m_endSlideShow = showMenu->addAction(
+			tr("&End Slide Show"), this,
+			[this]
+			{
+				if (m_slideShow)
+				{
+					m_slideShow->close();
+				}
+			});
+		m_endSlideShow->setShortcut(QKeySequence(Qt::Key_Escape));
+		m_endSlideShow->setEnabled(false);
 		QAction* remote = showMenu->addAction(tr("Start &Remote Viewing"));
 		remote->setCheckable(true);
 		connect(remote, &QAction::toggled, this, &MainWindow::toggleRemoteViewing);
@@ -256,6 +296,10 @@ namespace present::app
 		m_addVideoFile->setEnabled(enabled);
 		m_removeVideo->setEnabled(m_navigator->hasVideo());
 		m_playVideo->setEnabled(m_navigator->hasVideo());
+		m_addCodeFile->setEnabled(enabled);
+		m_addCodeUrl->setEnabled(enabled);
+		m_removeCode->setEnabled(m_navigator->codeCount() > 0);
+		followNotesToStep(false);
 
 		QModelIndex const index = m_presentation->index(m_navigator->currentIndex());
 		if (m_slideList->currentIndex() != index)
@@ -263,6 +307,52 @@ namespace present::app
 			m_slideList->setCurrentIndex(index);
 		}
 		m_syncing = false;
+	}
+
+	void MainWindow::followNotesToStep(bool scroll)
+	{
+		if (!m_navigator->hasCurrent())
+		{
+			m_notesDock->setWindowTitle(tr("Speaker Notes"));
+			m_notesEdit->setExtraSelections({});
+			return;
+		}
+		QString title = tr("Speaker Notes — Slide %1 / %2")
+							.arg(m_navigator->currentIndex() + 1)
+							.arg(m_navigator->count());
+		if (m_navigator->stepCount() > 0)
+		{
+			title += tr(" · Step %1 / %2").arg(m_navigator->stepIndex()).arg(m_navigator->stepCount());
+		}
+		m_notesDock->setWindowTitle(title);
+
+		// Mark the step's part of the notes, and scroll it to the top. Only
+		// when the notes use anchors: plain notes stay as they are.
+		QString const notes = m_notesEdit->toPlainText();
+		bool hasAnchors = false;
+		for (QStringView line : QStringView(notes).split(u'\n'))
+		{
+			hasAnchors = hasAnchors || core::notesAnchor(line) >= 0;
+		}
+		core::NotesSection const section =
+			hasAnchors ? core::notesForStep(notes, m_navigator->step()) : core::NotesSection{};
+		QList<QTextEdit::ExtraSelection> selections;
+		QTextDocument* document = m_notesEdit->document();
+		for (int line = section.firstLine; !section.isEmpty() && line <= section.lastLine; ++line)
+		{
+			QTextEdit::ExtraSelection selection;
+			selection.cursor = QTextCursor(document->findBlockByNumber(line));
+			selection.format.setBackground(QColor(0xff, 0xf1, 0xb8)); // as CodeStyle.highlight
+			selection.format.setProperty(QTextFormat::FullWidthSelection, true);
+			selections.append(selection);
+		}
+		m_notesEdit->setExtraSelections(selections);
+		if (scroll && hasAnchors)
+		{
+			QTextBlock const block = document->findBlockByNumber(std::max(section.firstLine, 0));
+			// A plain text edit scrolls by (wrapped) lines.
+			m_notesEdit->verticalScrollBar()->setValue(section.isEmpty() ? 0 : block.firstLineNumber());
+		}
 	}
 
 	void MainWindow::commitEditorsToCurrentSlide()
@@ -308,7 +398,8 @@ namespace present::app
 		}
 		if (!m_slideShow)
 		{
-			m_slideShow = new SlideShowWindow(m_navigator, m_capture, m_player);
+			m_slideShow = new SlideShowWindow(m_navigator, m_capture, m_player, m_codeLoader);
+			connect(m_slideShow, &QWindow::visibleChanged, m_endSlideShow, &QAction::setEnabled);
 		}
 		// Prefer a screen other than the one the editor is on (i.e. the projector).
 		QScreen* target = screen();
@@ -406,6 +497,51 @@ namespace present::app
 		{
 			setCurrentVideo(QUrl::fromLocalFile(path));
 		}
+	}
+
+	void MainWindow::addCodeFile()
+	{
+		QString const path = QFileDialog::getOpenFileName(this, tr("Add Code File"));
+		if (!path.isEmpty())
+		{
+			addCode(QUrl::fromLocalFile(path));
+		}
+	}
+
+	void MainWindow::addCodeFromUrl()
+	{
+		bool ok = false;
+		QString const text = QInputDialog::getText(
+			this, tr("Add Code"),
+			tr("Link to the raw source file (e.g. a \"raw\" link on GitHub), or a local path."),
+			QLineEdit::Normal, QString(), &ok);
+		QUrl const url = QUrl::fromUserInput(text.trimmed());
+		if (ok && url.isValid() && !url.isEmpty())
+		{
+			addCode(url);
+		}
+	}
+
+	void MainWindow::addCode(QUrl const& location)
+	{
+		if (!m_navigator->hasCurrent())
+		{
+			return;
+		}
+		core::Slide slide = m_navigator->currentSlide();
+		slide.code.push_back(core::SourceCode{.location = location});
+		m_presentation->setSlide(m_navigator->currentIndex(), slide);
+	}
+
+	void MainWindow::removeCode()
+	{
+		if (!m_navigator->hasCurrent())
+		{
+			return;
+		}
+		core::Slide slide = m_navigator->currentSlide();
+		slide.code.clear();
+		m_presentation->setSlide(m_navigator->currentIndex(), slide);
 	}
 
 	void MainWindow::setCurrentVideo(std::optional<QUrl> const& location)
