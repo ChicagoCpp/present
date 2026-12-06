@@ -91,6 +91,8 @@ src/core/     present_core    Document model. QtCore only, so it's unit-testable
 src/capture/  present_capture Live mirroring of a screen, window or screen region onto a
                                 slide (Qt Multimedia QScreenCapture / QWindowCapture). One
                                 capture session, fanned out to every view of the slide.
+src/media/    present_media   A slide's video (Qt Multimedia QMediaPlayer) and the audio
+                                mixer that sends mic + video sound to a virtual microphone.
 src/remote/   present_remote  Audience viewing from phones/browsers on the same network:
                                 HTTP (cpp-httplib) serves a viewer page; Qt WebSockets push
                                 slide changes live. Speaker notes are never sent.
@@ -123,6 +125,18 @@ Verified so far on Linux (X11); the Windows and macOS entries are what Qt
 Multimedia documents and still need confirming on real machines.
 
 Remote viewers see a still of the capture, refreshed once a second.
+
+### Video and the virtual microphone
+
+**Slide → Add Video from URL…** (or **Add Video File…**) puts a video on the
+current slide. Use a direct media link (`.mp4`, `.webm`, `.m3u8`) or a file;
+links to web pages, such as YouTube watch links, won't play. Click the video
+or press **K** or **P** in the show to play and pause.
+
+The **Audio Mixer** dock mixes your microphone with the video's sound into a
+virtual audio device, so a meeting app can use the mix as its microphone. See
+[docs/virtual-devices.md](docs/virtual-devices.md) for setting up the device
+on each OS.
 
 ### Remote viewing
 

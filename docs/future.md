@@ -34,9 +34,10 @@ the full desktop. When a Qt release fixes this, the workaround becomes inert
 fix noted. Worth checking Qt's bug tracker and reporting it if it's not there.
 
 ### Multiple capture elements per slide, free placement and sizing
-A slide has at most one capture element, at a fixed position on the right.
-Should become a general slide element (alongside images, video, shapes) that can
-be moved and resized, once the slide element model exists.
+A slide has at most one capture element. Its placement (`bounds`, as fractions
+of the page) can only be set in code. It should become a general slide element
+(alongside images, video and shapes) that can be moved and resized in the
+editor, once the slide element model exists.
 
 ### Capture in slide thumbnails / presenter view
 Only the current slide shows a live capture (one capture session is shared by
@@ -48,6 +49,17 @@ view would show stale or placeholder content.
 matched again whenever the slide is shown. Once decks are saved to disk, the
 same description is what gets saved; consider also storing the application
 name to improve matching.
+
+## Video
+
+### Video for remote viewers
+Audience browsers don't show a slide's video at all yet. The simplest first
+step is a still of the current frame, like live capture's.
+
+### Links to video pages (YouTube etc.)
+`QMediaPlayer` plays media URLs only, not web pages. Resolving a page link to
+its stream (e.g. with `yt-dlp`) would allow pasting a YouTube link. *Deferred:*
+an external tool dependency, and each site's terms of use apply.
 
 ## Platform
 
