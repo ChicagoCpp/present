@@ -23,6 +23,8 @@ class SlideNavigator : public QObject {
     Q_PROPERTY(QString notes READ notes NOTIFY currentChanged)
     Q_PROPERTY(bool hasScreenCapture READ hasScreenCapture NOTIFY currentChanged)
     Q_PROPERTY(QString screenCaptureDescription READ screenCaptureDescription NOTIFY currentChanged)
+    /// The live capture's placement in page fractions (see PageRect); null without one.
+    Q_PROPERTY(QRectF screenCaptureBounds READ screenCaptureBounds NOTIFY currentChanged)
 
 public:
     explicit SlideNavigator(Presentation* presentation, QObject* parent = nullptr);
@@ -41,6 +43,7 @@ public:
     QString notes() const;
     bool hasScreenCapture() const;
     QString screenCaptureDescription() const;
+    QRectF screenCaptureBounds() const;
 
 public slots:
     void setCurrentIndex(int index);

@@ -24,6 +24,19 @@ TEST(ScreenCapture, DescribesEachKind)
 		"Region of eDP-1 (300×200 at 10,20)");
 }
 
+TEST(ScreenCapture, SameSourceIgnoresPlacement)
+{
+	ScreenCapture const a{.kind = ScreenCapture::Kind::Window, .windowTitle = "Terminal"};
+	ScreenCapture moved = a;
+	moved.bounds = {.x = 0.0, .y = 0.0, .width = 0.25, .height = 0.25};
+	EXPECT_TRUE(present::core::sameSource(a, moved));
+	EXPECT_NE(a, moved);
+
+	ScreenCapture other = a;
+	other.windowTitle = "Editor";
+	EXPECT_FALSE(present::core::sameSource(a, other));
+}
+
 TEST(ScreenCapture, FindWindowPrefersExactTitle)
 {
 	QStringList const titles{"Terminal - build", "Terminal", "Editor"};

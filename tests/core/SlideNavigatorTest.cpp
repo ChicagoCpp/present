@@ -124,6 +124,8 @@ TEST_F(SlideNavigatorTest, ExposesCurrentSlidesScreenCapture)
 	EXPECT_EQ(changes, 1);
 	EXPECT_TRUE(nav.hasScreenCapture());
 	EXPECT_EQ(nav.screenCaptureDescription(), "Window: Terminal");
+	EXPECT_EQ(nav.screenCaptureBounds(), present::core::ScreenCapture::kDefaultBounds.toRectF());
 	nav.next();
 	EXPECT_FALSE(nav.hasScreenCapture());
+	EXPECT_TRUE(nav.screenCaptureBounds().isNull());
 }

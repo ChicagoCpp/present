@@ -168,7 +168,11 @@ namespace present::capture
 			return;
 		}
 		core::Slide slide = m_navigator->currentSlide();
+		// Picking a new source mustn't move the element: keep its placement.
+		core::PageRect const bounds =
+			slide.screenCapture ? slide.screenCapture->bounds : capture.bounds;
 		slide.screenCapture = capture;
+		slide.screenCapture->bounds = bounds;
 		// Goes through the model; the navigator's currentChanged then rebinds us.
 		m_presentation->setSlide(m_navigator->currentIndex(), slide);
 	}
@@ -177,9 +181,12 @@ namespace present::capture
 	{
 		std::optional<core::ScreenCapture> const wanted =
 			m_navigator ? m_navigator->currentSlide().screenCapture : std::nullopt;
-		if (wanted == m_bound)
+		if (wanted.has_value() == m_bound.has_value()
+			&& (!wanted || core::sameSource(*wanted, *m_bound)))
 		{
-			return; // e.g. the title was edited: keep the running capture
+			// e.g. the title was edited or the element moved: keep the running capture
+			m_bound = wanted;
+			return;
 		}
 		stop();
 		m_bound = wanted;

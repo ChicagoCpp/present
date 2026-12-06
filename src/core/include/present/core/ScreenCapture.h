@@ -1,5 +1,7 @@
 #pragma once
 
+#include "present/core/PageRect.h"
+
 #include <QRect>
 #include <QSize>
 #include <QString>
@@ -22,13 +24,21 @@ namespace present::core
 			Region, ///< a rectangle of a monitor
 		};
 
+		/// Default placement: the right side of the slide, beside the body text.
+		static constexpr PageRect kDefaultBounds{
+			.x = 0.4479, .y = 0.3056, .width = 0.4896, .height = 0.5833};
+
 		Kind kind = Kind::Unset;
 		QString screenName{};  ///< Screen, Region: QScreen::name()
 		QString windowTitle{}; ///< Window: matched against the OS's window titles
 		QRect region{};		   ///< Region: in the screen's logical (device-independent) pixels
+		PageRect bounds = kDefaultBounds; ///< where the element sits on the slide
 
 		friend bool operator==(ScreenCapture const&, ScreenCapture const&) = default;
 	};
+
+	/// True when `a` and `b` mirror the same thing, wherever each sits on its slide.
+	bool sameSource(ScreenCapture const& a, ScreenCapture const& b);
 
 	/// Human-readable summary, e.g. "Window: Terminal".
 	QString describe(ScreenCapture const& capture);

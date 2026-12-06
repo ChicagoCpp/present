@@ -35,6 +35,25 @@ TEST(SlideState, NeverLeaksSpeakerNotesToAudience) {
     EXPECT_FALSE(QJsonDocument::fromJson(json).object().contains("notes"));
 }
 
+TEST(SlideState, IncludesCaptureBoundsOnlyWithACapture) {
+    core::Presentation deck;
+    deck.appendSlide({.title = "Plain"});
+    core::ScreenCapture capture;
+    capture.bounds = {.x = 0.5, .y = 0.25, .width = 0.5, .height = 0.5};
+    deck.appendSlide({.title = "Live", .screenCapture = capture});
+    core::SlideNavigator nav(&deck);
+
+    EXPECT_FALSE(QJsonDocument::fromJson(remote::slideStateJson(nav)).object().contains("captureBounds"));
+
+    nav.next();
+    const QJsonObject bounds =
+        QJsonDocument::fromJson(remote::slideStateJson(nav)).object()["captureBounds"].toObject();
+    EXPECT_DOUBLE_EQ(bounds["x"].toDouble(), 0.5);
+    EXPECT_DOUBLE_EQ(bounds["y"].toDouble(), 0.25);
+    EXPECT_DOUBLE_EQ(bounds["width"].toDouble(), 0.5);
+    EXPECT_DOUBLE_EQ(bounds["height"].toDouble(), 0.5);
+}
+
 TEST(ViewerPage, EmbedsWebSocketPort) {
     const QByteArray html = remote::viewerPageHtml(4242);
     EXPECT_TRUE(html.contains("const WS_PORT = 4242;"));

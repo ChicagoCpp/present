@@ -4,6 +4,7 @@
 add_executable(present_tests
     main.cpp
     TestHelpers.h
+    core/PageRectTest.cpp
     core/PresentationTest.cpp
     core/ScreenCaptureTest.cpp
     core/SlideNavigatorTest.cpp

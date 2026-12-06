@@ -22,9 +22,9 @@ constexpr const char* kTemplate = R"HTML(<!doctype html>
   p  { margin: 0; font-size: clamp(0.9rem, 2.6vw, 1.8rem); white-space: pre-wrap; }
   .meta { position: absolute; right: 3%; bottom: 3%; color: #777; font-size: clamp(0.7rem, 1.6vw, 1rem); }
   .status { position: fixed; top: 8px; left: 8px; color: #aaa; font-size: 0.8rem; }
-  .content { flex: 1; min-height: 0; display: flex; gap: 4%; }
-  .content p { flex: 1; }
-  .capture { flex: 0 0 55%; display: none; align-items: center; justify-content: center;
+  .content { flex: 1; min-height: 0; }
+  /* Placed by render() from captureBounds: fractions of the slide, as in the app. */
+  .capture { position: absolute; box-sizing: border-box; display: none; align-items: center; justify-content: center;
              background: #eef0f3; border: 2px solid #c5cad3; color: #6b7280; overflow: hidden;
              font-size: clamp(0.7rem, 1.6vw, 1rem); }
   .capture.on { display: flex; }
@@ -47,6 +47,15 @@ constexpr const char* kTemplate = R"HTML(<!doctype html>
     // Live capture: the presenter's app publishes a still on slide load and
     // then once a second; captureVersion changes each time.
     $("capture").classList.toggle("on", !!s.capture);
+    const pct = (f) => `${f * 100}%`;
+    const b = s.capture && s.captureBounds;
+    if (b) {
+      Object.assign($("capture").style,
+                    { left: pct(b.x), top: pct(b.y), width: pct(b.width), height: pct(b.height) });
+    }
+    // Body text stops short of the capture's left edge. Its box starts at the
+    // slide's 5% padding and spans the 90% content width, hence the arithmetic.
+    $("body").style.maxWidth = b ? pct(Math.max(0, (b.x - 0.035 - 0.05) / 0.9)) : "";
     const img = $("captureImg");
     const hasImage = s.capture && s.captureVersion > 0;
     if (hasImage && img.dataset.version !== String(s.captureVersion)) {

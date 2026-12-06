@@ -25,11 +25,11 @@ namespace
 		deck.appendSlide(
 			{
 				.entranceTransition = {},
-				.title = QStringLiteral(""),
+				.title = QStringLiteral("Screen Capture"),
 				.subtitle = QStringLiteral(""),
 			 	.body = QStringLiteral(""),
-			 	.notes = QStringLiteral(""),
-				.screenCapture = present::core::ScreenCapture{}
+			 	.notes = QStringLiteral("Demonstrating a screen capture widget for embedding other programs or just regions of them"),
+				.screenCapture = present::core::ScreenCapture{ .bounds={.1,.1,.8,.8}}
 			}
 		);
 		// Processing pipeline

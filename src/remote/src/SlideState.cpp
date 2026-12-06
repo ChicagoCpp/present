@@ -9,7 +9,7 @@ namespace present::remote {
 
 QByteArray slideStateJson(const core::SlideNavigator& navigator, int captureVersion) {
     const core::Slide slide = navigator.currentSlide();
-    const QJsonObject obj{
+    QJsonObject obj{
         {"index", navigator.currentIndex()},
         {"count", navigator.count()},
         {"title", slide.title},
@@ -17,6 +17,11 @@ QByteArray slideStateJson(const core::SlideNavigator& navigator, int captureVers
         {"capture", slide.screenCapture.has_value()},
         {"captureVersion", slide.screenCapture ? captureVersion : 0},
     };
+    if (slide.screenCapture) {
+        const core::PageRect& b = slide.screenCapture->bounds;
+        obj["captureBounds"] =
+            QJsonObject{{"x", b.x}, {"y", b.y}, {"width", b.width}, {"height", b.height}};
+    }
     return QJsonDocument(obj).toJson(QJsonDocument::Compact);
 }
 

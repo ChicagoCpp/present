@@ -29,6 +29,12 @@ namespace present::core
 		return {};
 	}
 
+	bool sameSource(ScreenCapture const& a, ScreenCapture const& b)
+	{
+		return a.kind == b.kind && a.screenName == b.screenName && a.windowTitle == b.windowTitle
+			   && a.region == b.region;
+	}
+
 	qsizetype findWindowByTitle(QStringList const& titles, QString const& wanted)
 	{
 		if (wanted.isEmpty())

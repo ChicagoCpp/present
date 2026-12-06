@@ -64,6 +64,11 @@ QString SlideNavigator::screenCaptureDescription() const {
     return capture ? describe(*capture) : QString();
 }
 
+QRectF SlideNavigator::screenCaptureBounds() const {
+    auto const capture = currentSlide().screenCapture;
+    return capture ? capture->bounds.toRectF() : QRectF();
+}
+
 void SlideNavigator::setCurrentIndex(int index) {
     if (count() == 0) {
         return;

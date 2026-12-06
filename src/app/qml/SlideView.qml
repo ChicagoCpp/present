@@ -1,7 +1,12 @@
 import QtQuick
 
-// Renders the navigator's current slide on a fixed 1920x1080 "page" that is
-// scaled to fit, so layout is identical at every window size.
+// Renders the navigator's current slide on a 16:9 "page" that is scaled to fit
+// (letterboxed on displays of other shapes), so layout is identical everywhere.
+//
+// Positions and sizes are fractions of the page, the same units the slide
+// model uses (present::core::PageRect): x = 0.5 is the page's horizontal
+// middle. The page is drawn at 1920x1080 and scaled, so font sizes below are
+// in those page pixels and scale with everything else.
 Rectangle {
     id: root
 
@@ -12,23 +17,28 @@ Rectangle {
 
     readonly property bool showsCapture: navigator !== null && navigator.hasScreenCapture
 
-    readonly property int pageWidth: 1920
-    readonly property int pageHeight: 1080
+    // Page margins and the gap between body text and a live capture, in page fractions.
+    readonly property real marginX: 0.0625
+    readonly property real marginY: 0.1111
+    readonly property real captureGap: 0.035
 
     color: "#202124"
 
     Rectangle {
         id: page
-        width: root.pageWidth
-        height: root.pageHeight
+        width: 1920
+        height: 1080
         anchors.centerIn: parent
         scale: Math.min(root.width / width, root.height / height)
         color: "white"
 
         Column {
             anchors.fill: parent
-            anchors.margins: 120
-            spacing: 60
+            anchors.leftMargin: root.marginX * page.width
+            anchors.rightMargin: root.marginX * page.width
+            anchors.topMargin: root.marginY * page.height
+            anchors.bottomMargin: root.marginY * page.height
+            spacing: 0.0556 * page.height
 
             Text {
                 width: parent.width
@@ -40,8 +50,10 @@ Rectangle {
                 textFormat: Text.PlainText
             }
             Text {
-                // Leave the right side to the live capture when the slide has one.
-                width: root.showsCapture ? parent.width * 0.4 : parent.width
+                // With a live capture, stop just short of its left edge.
+                width: root.showsCapture
+                       ? Math.max(0, (captureView.bounds.x - root.captureGap - root.marginX) * page.width)
+                       : parent.width
                 text: root.navigator ? root.navigator.body : ""
                 font.pixelSize: 56
                 color: "#333333"
@@ -51,20 +63,24 @@ Rectangle {
         }
 
         LiveCapture {
+            id: captureView
+            // Placement from the slide, in page fractions.
+            readonly property rect bounds: root.navigator ? root.navigator.screenCaptureBounds
+                                                          : Qt.rect(0, 0, 0, 0)
             visible: root.showsCapture
             capture: root.capture
             description: root.navigator ? root.navigator.screenCaptureDescription : ""
-            anchors.right: parent.right
-            anchors.rightMargin: 120
-            y: 330
-            width: 940
-            height: 630
+            x: bounds.x * page.width
+            y: bounds.y * page.height
+            width: bounds.width * page.width
+            height: bounds.height * page.height
         }
 
         Text {
             anchors.right: parent.right
             anchors.bottom: parent.bottom
-            anchors.margins: 48
+            anchors.rightMargin: 0.025 * page.width
+            anchors.bottomMargin: 0.0444 * page.height
             font.pixelSize: 32
             color: "#888888"
             text: root.navigator && root.navigator.count > 0
