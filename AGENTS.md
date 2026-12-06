@@ -1,0 +1,266 @@
+# Guide for AI agents working on `present`
+
+This file is for AI coding agents. It records what the project owner has
+asked for, the decisions behind it, and how to work in this repo without
+repeating past mistakes. Humans should start with [README.md](README.md).
+
+**Keep this file current.** When a feature is added or a requirement changes,
+update the matching section in the same change. Record the requirement, the
+decision, the reason, and where the code lives. Ideas that are planned but
+postponed go in [docs/future.md](docs/future.md), not here; link to them.
+
+---
+
+## 1. What the project is
+
+`present` is a cross-platform (Windows, macOS, Linux) slide-show tool in C++20
+with Qt 6 (6.12 in use). Its targets are technical talks and presenting over
+video meetings: live screen capture, video with a virtual mic and camera, code
+walkthroughs, and audience viewing from phones. It is also a **proving ground**
+for C++/Qt/CMake skills, so code and build files should explain themselves.
+
+The owner writes requirements as short prose, then reviews them on screen.
+Expect follow-ups that refine what you built. Their stated preferences:
+
+- **Brevity in authoring syntax.** Short forms like `"1: 23-24 | 3: 27-34"`
+  are preferred over verbose structures.
+- **Flexibility.** "The more flexible, the better", for templates especially.
+- **Styling as an extension** that hooks into a style system, not hard-coded
+  in one widget (see `CodeStyle.qml`, "Deck styles" in future.md).
+- **Plan ahead in docs.** When asked to "plan for" something, add it to
+  docs/future.md with where it would hook in, and leave seams in the code
+  (e.g. `Slide::entranceTransition` exists but isn't played yet).
+
+## 2. Architecture in one screen
+
+| Module | Library | Role |
+|---|---|---|
+| `src/core` | `present_core` | Document model. **QtCore only**, so it can be tested without a GUI. Colours are strings, rects are `PageRect`. |
+| `src/capture` | `present_capture` | Live screen, window and region capture (Qt Multimedia). |
+| `src/media` | `present_media` | Video player, audio mixer (virtual mic), virtual camera. |
+| `src/code` | `present_code` | Code listings: loading (file or URL), HTML for QML, `CodeListingModel`. |
+| `src/remote` | `present_remote` | Audience viewer: cpp-httplib (HTTP) + Qt WebSockets. |
+| `src/vcam` | `present_vcam` | Windows Media Foundation virtual camera DLL. |
+| `src/app` | `present` | Widgets editor + QML canvas, full-screen show, demo deck in `main.cpp`. |
+| `tests` | `present_tests` | GoogleTest, one executable; each TEST is a CTest test. |
+
+Key flows:
+
+- **`Presentation`** (a `QAbstractListModel`) holds `Slide` values and a
+  dictionary of `SlideTemplate`s keyed by string.
+- **`SlideNavigator`** holds the current slide and step. The editor, the show
+  and remote viewers all bind to the one instance, which keeps them in sync.
+  It turns core data into `QVariantMap`/`QVariantList` for QML
+  (`look`, `bulletLists`, ...).
+- **`SlideView.qml` is the only slide renderer.** The editor canvas
+  (`QQuickWidget`) and the show (`QQuickView`, `SlideShowWindow`) both use it,
+  so the editor shows what the audience sees. **They are two separate QML
+  engines.** Anything shared with QML must work in both. Register singletons
+  with a per-engine factory (`qmlRegisterSingletonType`), never
+  `qmlRegisterSingletonInstance`, which gives the object to only one engine.
+  That once broke typed-in bullets in the show only.
+- One capture session and one video player are shared by every view of the
+  current slide. Frames fan out to each registered `QVideoSink`.
+- **The page** is a fixed-aspect page, 1920×1080 "page pixels", letterboxed
+  on other display shapes. Element placement is a `PageRect` in fractions of
+  the page. Font sizes are in page pixels.
+- **There is no file format yet.** The demo deck is built in C++ in
+  `src/app/main.cpp`. Authoring features are C++ APIs with short-form parsers.
+  Where the editor UI doesn't cover a feature yet, future.md says so.
+
+## 3. Features and requirements so far
+
+Each entry lists what was asked, what was decided, and where it lives.
+
+### Slides and layout
+- A slide is a plain value type (`core/Slide.h`): title, subtitle, body,
+  notes, template key, optional capture and video, lists of code listings and
+  bulleted lists. It is copyable and comparable (`operator== = default`).
+- Element bounds are page fractions (`PageRect`), so layouts don't depend on
+  resolution.
+
+### Slide templates (`core/SlideTemplate.h`)
+- **Asked:** a deck-level dictionary of templates, with each slide referencing
+  one by key. A template chooses fonts, title/subtitle/body placement,
+  repeated background elements (shapes, images, text), footer on/off, colours
+  and backgrounds. "The more flexible the better."
+- **Built:** `SlideTemplate` with:
+  - `Background` (colour, gradient, image with a fit mode).
+  - `TextBox`es for title, subtitle and body, each with bounds, a `TextStyle`
+    and visibility.
+  - `decorations` (behind the content) and `overlays` (above it). Each is a
+    `Shape`, `Picture` or `Label`.
+  - A three-part `Footer`.
+
+  Placeholders such as `{slide}`, `{count}`, `{title}` and `{steps}` are filled
+  in per slide and step. `Presentation::templateFor()` falls back from the
+  slide's key to the deck default, then to the built-in look. The editor's
+  Slide panel has a Template combo box.
+- Text shrinks to fit its box, down to `minimumScale`. With no font family
+  set, QML uses `Qt.application.font.family`. An empty family on Windows
+  renders as bitmap "MS Sans Serif".
+- **Backdrops** (asked: a box behind text with colour and opacity, to quiet a
+  busy background while letting it show through). This is `Backdrop`, part of
+  `TextStyle`: colour, opacity, padding, corner radius, border, and
+  `fitToText` (hug the lines rather than fill the box). Drawn by
+  `TextBackdrop.qml`. The demo "title" template puts backdrops on every title
+  slide element.
+- Demo templates are in main.cpp: "title", "content" (the default), "code" and
+  "busy".
+
+### Steps (`core/Steps.h`)
+- **Asked:** step through elements within a slide. For code, show each step's
+  highlight; other elements later.
+- **Decided: "hold last state."** An element shows the latest state whose
+  step is ≤ the current step (`stateAt()`). Step 0 is the slide as first
+  shown. Step numbers are the author's own; `Slide::steps()` gathers every
+  positive number from all elements, sorted and unique. A new element type
+  that has steps must be added to `Slide::steps()`.
+- Navigation: next/previous move through steps first, then slides. Going back
+  onto a slide lands on its last step. `stepIndex`, `stepCount` and `step` are
+  on the navigator. The footer can show steps (`{steps}`), and the
+  speaker-notes title shows "Step n / m".
+
+### Speaker notes (`core/SpeakerNotes.h`)
+- Never sent to the audience.
+- **Asked:** anchors. A line starting with `[n]` marks the notes for step n.
+  The notes panel highlights and scrolls to the current step's section.
+
+### Code listings (`core/SourceCode.h`, `src/code`, `CodeView.qml`)
+The owner's spec for this "source control widget":
+- Code comes from a file, a URL or inline text.
+- Syntax highlighting uses our own lightweight highlighter
+  (`core/SyntaxHighlighter`). **The owner chose "own lightweight"** over a
+  dependency; KSyntaxHighlighting is in future.md.
+- Optional line numbers and file name, both toggleable.
+- Hidden line ranges fold behind a clickable bar. A highlight inside a hidden
+  range opens it.
+- Highlights by step, in short syntax: `highlights(u"1: 23-24 | 3: 27-34")`.
+  A step without a number follows the previous one, and `all` and `none` are
+  allowed. **Brevity was requested explicitly.**
+- Unhighlighted lines are dimmed. **Asked as an extension hooked into a style
+  system**, so it lives in the `CodeStyle.qml` singleton
+  (`dimUnhighlighted`, `dimOpacity`).
+- Highlight changes animate (`CodeStyle.animationMs`).
+- Font size shrinks to fit between `maxFontSize` and `minFontSize`. Below the
+  minimum, scroll bars appear and each step scrolls its highlight into view.
+- Future (in future.md): code anchors in comments instead of line numbers,
+  animating between code versions, a deck style format.
+
+### Bulleted lists (`core/BulletList.h`, `BulletListView.qml`)
+- **Asked:** a bulleted-list element that is one list whose bullets appear at
+  steps. HTML-level font and colour markup overrides the template. Each step
+  has a transition: slide in from top, left, right or bottom, fade in, or
+  "typed" in character by character. More transitions and slide-to-slide
+  transitions are planned (future.md "Transitions").
+- **Short form:** `bullets(u"...")`:
+  - One bullet per line; blank lines are skipped.
+  - Indent is 2 spaces or a tab per level. A leading `- `, `* ` or `• ` is
+    optional.
+  - `[n]`, `[kind]` or `[n kind]` set the step and the transition. `[0]`
+    means shown from the start. Otherwise each bullet comes at the previous
+    step + 1.
+- A list defaults to the template's body box and body style. It has per-level
+  markers, a marker colour, spacing and indent.
+- Text is Qt RichText, so `<b>`, `<i>`, `<font color=...>` and similar work.
+  Typing counts visible characters only (`core/Markup.h`: tags are kept and
+  an entity counts as one character), exposed to QML as the `Markup` singleton.
+- Transitions play only on a forward step. Arriving at a slide or going back
+  shows the end state at once. Hidden bullets keep their space, so the list
+  doesn't reflow or rescale as bullets arrive.
+
+### Transitions (`core/Transition.h`)
+- `Transition{kind, durationMs, charactersPerSecond, delayMs}`. The kinds are
+  none, fade, left, right, top, bottom and type. Short names are used in
+  brackets.
+- `Slide::entranceTransition` exists for slide-to-slide transitions, but is
+  **not played yet**.
+
+### Live capture (`core/ScreenCapture.h`, `src/capture`)
+- A slide can mirror a screen, a window or a region live. The source can be
+  changed from a button on the element, in the editor or during the show.
+- A source is stored as a description (screen name, window title, region),
+  not an OS handle, and is matched again when shown. Window titles match
+  loosely.
+- An X11 multi-monitor workaround crops the virtual desktop
+  (`screenAreaInFrame`). Wayland limits are in future.md.
+
+### Video (`core/Slide.h` `Video`, `media/VideoPlayer`)
+- A file or a direct media URL; page URLs such as YouTube don't play.
+  Options: autoplay, loop, and `startSeconds` (start time, clamped to the
+  length).
+- In the show, K or P plays and pauses.
+
+### Virtual microphone and camera (`media/AudioMixer`, `media/VirtualCamera`, `src/vcam`)
+- **Mic:** the Audio Mixer dock mixes the presenter's mic with the video's
+  audio into a virtual cable's input (VB-Cable on Windows, a PipeWire null
+  sink on Linux, BlackHole on macOS), so meeting apps hear both. Setup is in
+  docs/virtual-devices.md.
+- **Camera:** the video goes to a virtual camera named "present" at full frame
+  rate. Windows 11 only, via Media Foundation. Install once with
+  `scripts/register_vcam.ps1` (as admin); re-run it when `src/vcam` changes.
+
+### Remote viewing (`src/remote`)
+- Audience browsers on the same network get the title, body and a capture
+  still (refreshed every second) over HTTP and WebSockets. **Speaker notes are
+  never sent.** Templates, steps, bullets, code and video are not sent yet
+  (future.md).
+
+### The show (`SlideShow.qml`, `SlideShowWindow`)
+- F5 starts it. Esc or Q ends it, including from the editor.
+- Next: Right, Down, Space, PgDown or N. Previous: Left, Up, Backspace or
+  PgUp. Home and End go to the first and last slide.
+- Keys are window-wide `Shortcut`s. Buttons on slide elements use
+  `focusPolicy: Qt.NoFocus`.
+- **Requirement:** the show must always be cancellable. An earlier bug let
+  element buttons take keyboard focus.
+
+## 4. Conventions
+
+- **Style:** new files use tabs and Allman braces (`.clang-format`). Some
+  older core files and tests use 4 spaces and K&R; match the file you edit.
+- **Comments** explain *why* and give examples of the short syntaxes. Doc
+  comments use `///`.
+- **Core stays QtCore-only.** QML-facing conversion lives in
+  `SlideNavigator` and `toVariant()` functions.
+- **QML:**
+  - Use a `Repeater` with an int model (`model: list.length`, delegate reads
+    `list[index]`), so delegates and their running animations survive data
+    refreshes.
+  - Keep one renderer (`SlideView.qml`) for editor and show.
+- **Tests:**
+  - Every core feature gets GoogleTest coverage in `tests/core/...`, added to
+    `tests/CMakeLists.txt`.
+  - QtTest isn't linked, so there is no `QSignalSpy`. Count signals with
+    `QObject::connect`.
+- **Warnings are errors in CI** (`-DPRESENT_WARNINGS_AS_ERRORS=ON`, /WX on
+  MSVC) on Linux, macOS and Windows. Known trap: an empty literal `u""` passed
+  as `QStringView` triggers MSVC C4702 inside Qt headers. Use `QStringView()`.
+- **Demo deck:** add a slide to `main.cpp` that shows off each new feature.
+
+## 5. Workflow rules from the owner
+
+- **Commit only when asked.** End commit messages with
+  `Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>`.
+- **Never commit `assets/`** (large local demo media). Stage with
+  `git add -A -- . ':!assets'`. Also leave stray build files like `vc140.pdb`
+  out.
+- The owner tests features on screen before they're committed. Sometimes they
+  say to wait before checking something in.
+- The owner may have `present.exe` running, which makes linking fail
+  (LNK1168). Don't kill it. Build `--target present_tests`, or ask.
+
+## 6. Building, testing and checking on Windows
+
+- Build inside the MSVC environment:
+  `cmd /c "\"C:\Program Files (x86)\Microsoft Visual Studio\2022\BuildTools\VC\Auxiliary\Build\vcvars64.bat\" >nul && cmake --build --preset windows-debug && ctest --preset windows-debug"`
+- Visual checks: screenshot **only the app's own window** (`PrintWindow` on
+  its handle), never the whole screen. The owner's desktop can hold private
+  information. Animations can't be judged from stills, so check each step's
+  end state and say what you couldn't verify.
+- PowerShell traps:
+  - Double-quoted here-strings turn backtick sequences into escapes, so
+    prefer the Edit tool or `@'...'@`.
+  - Write UTF-8 without a BOM.
+  - A file restored with `Copy-Item` keeps its old timestamp, so Ninja won't
+    rebuild it; touch it.

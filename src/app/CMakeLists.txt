@@ -12,6 +12,7 @@ qt_add_executable(present
     RegionSelector.cpp
     AudioMixerPanel.h
     AudioMixerPanel.cpp
+    MarkupHelper.h
 )
 
 set_source_files_properties(qml/CodeStyle.qml PROPERTIES QT_QML_SINGLETON_TYPE TRUE)
@@ -28,6 +29,7 @@ qt_add_qml_module(present
         qml/SlideText.qml
         qml/Decoration.qml
         qml/TextBackdrop.qml
+        qml/BulletListView.qml
 )
 
 target_link_libraries(present PRIVATE

@@ -217,4 +217,12 @@ namespace present::core
 	{
 		return Converter(slideTemplate, values).all();
 	}
+
+	QVariantMap toVariant(TextStyle const& style, QString const& fallbackFontFamily)
+	{
+		SlideTemplate fonts;
+		fonts.fontFamily = fallbackFontFamily;
+		PlaceholderValues const none;
+		return Converter(fonts, none).style(style);
+	}
 } // namespace present::core

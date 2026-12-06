@@ -64,16 +64,54 @@ an external tool dependency, and each site's terms of use apply.
 ## Steps
 
 ### Steps for other slide elements
-Only code listings have steps so far. Body bullets appearing one at a time, a
-video starting or pausing, a live capture appearing or switching source, and
-an element fading in or out all fit the same model: the element lists states
+Code listings and bulleted lists have steps so far. A video starting or
+pausing, a live capture appearing or switching source, and an element fading
+in or out all fit the same model: the element lists states
 tagged with the author's step numbers, `Slide::steps()` gathers them, and the
 element shows `stateAt(states, navigator.step())` (`core/Steps.h`). Each needs
 its states added to its struct and `Slide::steps()` taught about them.
 
 ### Steps for remote viewers
 Audience browsers get the slide, but not its step, so they don't see code
-highlights move. `SlideState` would need the step, and the viewer the listing.
+highlights move or bullets arrive. `SlideState` would need the step, and the
+viewer the listing and the bullets.
+
+## Transitions
+
+`core/Transition.h` describes how something arrives: a kind (none, fade,
+slide in from left/right/top/bottom, typed in), a duration, a delay, and a
+typing speed. Bullets use it today; the ideas below reuse it.
+
+### Slide transitions
+`Slide::entranceTransition` is already a `Transition` but isn't played. To
+play it, `SlideView` would snapshot the outgoing slide (`ShaderEffectSource`
+with `live: false`), lay the new slide over it and run the same fade or slide
+on the new one, or push the old one out the opposite way. Typing doesn't make
+sense for a whole slide; a deck-wide default in the template (`SlideTemplate`)
+would save setting it on every slide. Going backwards should probably cut, or
+play the reverse.
+
+### More transition kinds
+Zoom (scale up from a point), wipe (a clip rect that grows), blur in, drop in
+with a bounce (an easing curve per transition), and per-word typing. Each is a
+new `Transition::Kind`, a short name for the `[kind]` brackets, and a case in
+the QML that plays it. Exits (a bullet leaving or dimming once the next one
+arrives, like code-line dimming) would be a second `Transition` per element.
+
+### Transitions on other elements
+Pictures, videos, code listings and template text boxes could appear at a step
+with a transition, once they have steps (see "Steps for other slide elements").
+
+## Bulleted lists
+
+### Editing bullets in the editor
+Bulleted lists are only made in code (`bullets()` takes the short form:
+one per line, indent for levels, `[step kind]` brackets). The Slide panel
+could edit that short form in a text box, like the body.
+
+### Numbered lists
+`BulletList::markers` holds marker strings per level; numbers ("1.", "a)")
+would need a marker that counts.
 
 ## Code listings
 

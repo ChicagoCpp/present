@@ -122,6 +122,35 @@ QVariantMap SlideNavigator::look() const {
                                      .stepCount = stepCount()});
 }
 
+QVariantList SlideNavigator::bulletLists() const {
+    const Slide slide = currentSlide();
+    const SlideTemplate fallback;
+    const SlideTemplate& slideTemplate = m_presentation ? m_presentation->templateFor(slide) : fallback;
+    QVariantList lists;
+    for (const BulletList& list : slide.bullets) {
+        QVariantList items;
+        for (const Bullet& bullet : list.items) {
+            items.append(QVariantMap{
+                {QStringLiteral("text"), bullet.text},
+                {QStringLiteral("step"), bullet.step},
+                {QStringLiteral("level"), bullet.level},
+                {QStringLiteral("transition"), toVariant(bullet.transition)},
+            });
+        }
+        lists.append(QVariantMap{
+            {QStringLiteral("bounds"), list.bounds.value_or(slideTemplate.body.bounds).toRectF()},
+            {QStringLiteral("style"),
+             toVariant(list.style.value_or(slideTemplate.body.style), slideTemplate.fontFamily)},
+            {QStringLiteral("markers"), list.markers},
+            {QStringLiteral("markerColor"), list.markerColor},
+            {QStringLiteral("spacing"), list.spacing},
+            {QStringLiteral("indent"), list.indent},
+            {QStringLiteral("items"), items},
+        });
+    }
+    return lists;
+}
+
 int SlideNavigator::stepCountOf(int index) const {
     return m_presentation && m_presentation->isValidIndex(index)
                ? int(m_presentation->slide(index).steps().size())

@@ -26,7 +26,8 @@ TEST(LineRange, ParsesListsOfLinesAndRanges) {
     EXPECT_EQ(lines(u"3-5, 8,10 - 12"),
               (std::vector<LineRange>{{3, 5}, {8, 8}, {10, 12}}));
     EXPECT_EQ(lines(u"7-4"), (std::vector<LineRange>{{4, 7}})) << "reversed ranges turn around";
-    EXPECT_TRUE(lines(u"").empty());
+    // Not u"": with MSVC, an empty literal as a QStringView warns (C4702) in Qt's headers.
+    EXPECT_TRUE(lines(QStringView()).empty());
 }
 
 TEST(LineRange, SkipsWhatIsNotALineRange) {

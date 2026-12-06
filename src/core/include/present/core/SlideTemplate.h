@@ -228,4 +228,8 @@ namespace present::core
 	/// "cover", "ellipse", ...), URLs as strings, each decoration with a "kind",
 	/// empty font families replaced by the template's, and placeholders filled.
 	QVariantMap toVariant(SlideTemplate const& slideTemplate, PlaceholderValues const& values);
+
+	/// A text style for QML, as in the template's map; an empty font family
+	/// becomes `fallbackFontFamily` (usually the template's).
+	QVariantMap toVariant(TextStyle const& style, QString const& fallbackFontFamily);
 } // namespace present::core

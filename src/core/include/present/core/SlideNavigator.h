@@ -43,6 +43,12 @@ class SlideNavigator : public QObject {
     /// The current slide's template, ready to draw: see toVariant() in
     /// SlideTemplate.h. Placeholders are filled in for this slide and step.
     Q_PROPERTY(QVariantMap look READ look NOTIFY lookChanged)
+    /// The current slide's bulleted lists, ready to draw, each a map:
+    ///   bounds (page fractions; the template's body box by default),
+    ///   style (as in look; the template's body style by default),
+    ///   markers, markerColor, spacing, indent,
+    ///   items: [{ text, step, level, transition: see toVariant(Transition) }]
+    Q_PROPERTY(QVariantList bulletLists READ bulletLists NOTIFY lookChanged)
 
 public:
     explicit SlideNavigator(Presentation* presentation, QObject* parent = nullptr);
@@ -71,6 +77,7 @@ public:
     int stepCount() const;
     int step() const;
     QVariantMap look() const;
+    QVariantList bulletLists() const;
 
 public slots:
     /// Shows slide `index` from its start (step 0). Staying on the same slide

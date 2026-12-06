@@ -1,7 +1,9 @@
 #pragma once
 
+#include "present/core/BulletList.h"
 #include "present/core/ScreenCapture.h"
 #include "present/core/SourceCode.h"
+#include "present/core/Transition.h"
 
 #include <QString>
 #include <QUrl>
@@ -60,11 +62,10 @@ namespace present::core {
     struct Image {
         QUrl location;
     };
-    struct Transition {
-        friend bool operator==(const Transition&, const Transition&) = default;
-    };
     /// One slide's content. Deliberately a plain value type: easy to copy, compare and test.
     struct Slide {
+        /// How the slide replaces the one before it. Not played yet: see
+        /// "Slide transitions" in docs/future.md.
         Transition entranceTransition{};
         /// The key of the deck's template this slide uses (Presentation::templates());
         /// empty, or a key the deck doesn't have: the deck's default template.
@@ -76,6 +77,7 @@ namespace present::core {
         std::optional<ScreenCapture> screenCapture{}; ///< live desktop mirror, if the slide has one
         std::optional<Video> video{}; ///< video clip, if the slide has one
         std::vector<SourceCode> code{}; ///< source code listings, in drawing order
+        std::vector<BulletList> bullets{}; ///< bulleted lists, in drawing order
 
         /// The slide's steps (see Steps.h): every step number its elements
         /// use, ascending, without duplicates and without 0 (the initial state).
@@ -85,6 +87,13 @@ namespace present::core {
                 for (const CodeHighlight& highlight : listing.highlights) {
                     if (highlight.step > 0) {
                         result.push_back(highlight.step);
+                    }
+                }
+            }
+            for (const BulletList& list : bullets) {
+                for (const Bullet& bullet : list.items) {
+                    if (bullet.step > 0) {
+                        result.push_back(bullet.step);
                     }
                 }
             }

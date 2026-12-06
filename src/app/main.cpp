@@ -1,4 +1,5 @@
 #include "MainWindow.h"
+#include "MarkupHelper.h"
 #include "present/core/Presentation.h"
 #include "present/core/ScreenCapture.h"
 #include "present/code/CodeListingModel.h"
@@ -221,6 +222,31 @@ namespace
 				.notes = QStringLiteral("Template \"busy\": TextStyle::backdrop on the title, body and footer."),
 			}
 		);
+		// Each bullet at its own step, with its own transition; see BulletList.h
+		// for the short form.
+		deck.appendSlide(
+			{
+				.title = QStringLiteral("Bulleted Lists"),
+				.notes = QStringLiteral(
+					"[1] One bullet per step.\n"
+					"[2] Each with its own transition.\n"
+					"[6] Typed in.\n"
+					"[7] Markup overrides the template's style for a few words."),
+				.bullets = {
+					present::core::BulletList{
+						.items = present::core::bullets(
+							u"[fade] Bullets appear one step at a time\n"
+							u"[left] Each with its own transition: sliding in from the left,\n"
+							u"  [right] from the right,\n"
+							u"  [top] from the top,\n"
+							u"  [bottom] or from the bottom\n"
+							u"[type] Or typed in, a character at a time, as if live\n"
+							u"[fade] With <b>markup</b> for <font color=\"#2563eb\">colour</font> "
+							u"and <i>style</i> where you want it"),
+					},
+				},
+			}
+		);
 		// Processing pipeline
 		// Audio composition
 		// Screen grabbing
@@ -237,6 +263,12 @@ int main(int argc, char* argv[])
 	QApplication::setApplicationVersion(QStringLiteral(PRESENT_VERSION));
 	// Used by CodeView.qml (import Present.Code).
 	qmlRegisterType<present::code::CodeListingModel>("Present.Code", 1, 0, "CodeListingModel");
+	// Used by BulletListView.qml (import Present.Text) to type text in.
+	// One per engine: the editor canvas and the slide show each have their own,
+	// and a singleton registered as an instance is given to only one of them.
+	qmlRegisterSingletonType<present::app::MarkupHelper>(
+		"Present.Text", 1, 0, "Markup",
+		[](QQmlEngine*, QJSEngine*) -> QObject* { return new present::app::MarkupHelper; });
 
 	present::core::Presentation deck;
 	addTemplates(deck);

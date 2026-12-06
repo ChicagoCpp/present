@@ -28,6 +28,7 @@ Rectangle {
 
     readonly property var look: navigator ? navigator.look : ({})
     readonly property string fontFamily: look.fontFamily || ""
+    readonly property var bulletLists: navigator ? navigator.bulletLists : []
 
     readonly property bool showsCapture: navigator !== null && navigator.hasScreenCapture
     readonly property bool showsVideo: navigator !== null && navigator.hasVideo
@@ -118,6 +119,19 @@ Rectangle {
             height: box.height * page.height
             textStyle: root.look.body ? root.look.body.style : ({})
             text: root.navigator ? root.navigator.body : ""
+        }
+
+        // Bulleted lists; by position, so a list's view (and its transitions)
+        // survives the data refreshing at each step.
+        Repeater {
+            model: root.bulletLists.length
+            delegate: BulletListView {
+                required property int index
+                list: root.bulletLists[index] ?? ({})
+                navigator: root.navigator
+                pageWidth: page.width
+                pageHeight: page.height
+            }
         }
 
         // ---- the slide's elements --------------------------------------------

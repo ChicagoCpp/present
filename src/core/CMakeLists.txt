@@ -1,8 +1,10 @@
 # present_core: the document model. Depends only on QtCore so it can be unit
 # tested headlessly and reused by any front end (Widgets, QML, remote viewer).
 qt_add_library(present_core STATIC
+    include/present/core/BulletList.h
     include/present/core/CodeLayout.h
     include/present/core/LineRange.h
+    include/present/core/Markup.h
     include/present/core/PageRect.h
     include/present/core/ScreenCapture.h
     include/present/core/Slide.h
@@ -10,11 +12,14 @@ qt_add_library(present_core STATIC
     include/present/core/SpeakerNotes.h
     include/present/core/Steps.h
     include/present/core/SyntaxHighlighter.h
+    include/present/core/Transition.h
     include/present/core/Presentation.h
     include/present/core/SlideNavigator.h
     include/present/core/SlideTemplate.h
+    src/BulletList.cpp
     src/CodeLayout.cpp
     src/LineRange.cpp
+    src/Markup.cpp
     src/Presentation.cpp
     src/ScreenCapture.cpp
     src/SlideNavigator.cpp
@@ -22,6 +27,7 @@ qt_add_library(present_core STATIC
     src/SourceCode.cpp
     src/SpeakerNotes.cpp
     src/SyntaxHighlighter.cpp
+    src/Transition.cpp
 )
 add_library(present::core ALIAS present_core)
 
