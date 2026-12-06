@@ -1,8 +1,8 @@
 import QtQuick
 
 // One of a template's decorations (a map from present::core::toVariant with a
-// "kind": rectangle, ellipse, line, picture or label), placed on a page of
-// pageWidth x pageHeight.
+// "kind": rectangle, ellipse, line, picture, label or sponsors), placed on a
+// page of pageWidth x pageHeight. The deck's logo arrives as a picture.
 Item {
     id: root
 
@@ -46,9 +46,28 @@ Item {
         antialiasing: true
     }
 
+    // A panel behind pictures (core Panel: a Backdrop whose padding is inside).
+    component Panel: Rectangle {
+        property var panel: ({})
+        readonly property bool shown: !!panel.color
+        visible: shown
+        color: panel.color || "transparent"
+        opacity: panel.opacity === undefined ? 1 : panel.opacity
+        radius: panel.cornerRadius || 0
+        border.color: panel.borderColor || "transparent"
+        border.width: panel.borderColor ? (panel.borderWidth || 0) : 0
+        readonly property real inset: shown ? (panel.padding || 0) : 0
+    }
+
+    Panel {
+        id: picturePanel
+        anchors.fill: parent
+        panel: root.kind === "picture" ? (root.decoration.panel || ({})) : ({})
+    }
     Image {
         visible: root.kind === "picture"
         anchors.fill: parent
+        anchors.margins: picturePanel.inset
         source: root.kind === "picture" ? (root.decoration.location || "") : ""
         fillMode: root.decoration.fit === "stretch" ? Image.Stretch
                 : root.decoration.fit === "cover" ? Image.PreserveAspectCrop
@@ -69,5 +88,72 @@ Item {
         text: root.kind === "label" ? (root.decoration.text || "") : ""
         textStyle: root.decoration.style || ({})
         fallbackFamily: root.fallbackFamily
+    }
+
+    // Sponsors: a label over a row of logos, each in an equal share of the row.
+    // A logo that is missing or won't load shows the sponsor's name instead.
+    Item {
+        id: sponsors
+        visible: root.kind === "sponsors"
+        anchors.fill: parent
+        readonly property var logos: root.kind === "sponsors" ? (root.decoration.logos || []) : []
+        readonly property real spacing: root.decoration.spacing || 0
+        readonly property real labelHeight: root.height * (root.decoration.labelHeight || 0)
+
+        SlideText {
+            id: sponsorLabel
+            visible: sponsors.labelHeight > 0
+            width: parent.width
+            height: sponsors.labelHeight
+            text: root.kind === "sponsors" ? (root.decoration.label || "") : ""
+            textStyle: root.decoration.labelStyle || ({})
+            fallbackFamily: root.fallbackFamily
+        }
+        Panel {
+            id: sponsorPanel
+            y: sponsors.labelHeight > 0 ? sponsors.labelHeight + sponsors.spacing : 0
+            width: parent.width
+            height: parent.height - y
+            panel: root.kind === "sponsors" ? (root.decoration.panel || ({})) : ({})
+        }
+        Row {
+            id: sponsorRow
+            x: sponsorPanel.inset
+            y: sponsorPanel.y + sponsorPanel.inset
+            width: sponsorPanel.width - 2 * sponsorPanel.inset
+            height: sponsorPanel.height - 2 * sponsorPanel.inset
+            spacing: sponsors.spacing
+            readonly property real cellWidth: sponsors.logos.length > 0
+                ? (width - spacing * (sponsors.logos.length - 1)) / sponsors.logos.length : 0
+
+            Repeater {
+                model: sponsors.logos.length
+                delegate: Item {
+                    required property int index
+                    readonly property var sponsor: sponsors.logos[index] ?? ({})
+                    width: sponsorRow.cellWidth
+                    height: sponsorRow.height
+
+                    Image {
+                        id: sponsorLogo
+                        anchors.fill: parent
+                        source: parent.sponsor.location || ""
+                        fillMode: Image.PreserveAspectFit
+                        asynchronous: true
+                        smooth: true
+                        mipmap: true
+                        sourceSize: Qt.size(width, height)
+                    }
+                    SlideText {
+                        anchors.fill: parent
+                        visible: !parent.sponsor.location || sponsorLogo.status === Image.Error
+                        text: parent.sponsor.name || ""
+                        textStyle: Object.assign({}, root.decoration.labelStyle || {},
+                                                 {verticalAlign: "center", backdrop: {}})
+                        fallbackFamily: root.fallbackFamily
+                    }
+                }
+            }
+        }
     }
 }

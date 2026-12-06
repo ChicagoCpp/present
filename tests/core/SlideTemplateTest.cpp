@@ -25,6 +25,19 @@ TEST(SlideTemplate, ExpandsPlaceholders) {
     EXPECT_TRUE(expandPlaceholders("{date}", values).contains("2026"));
 }
 
+TEST(SlideTemplate, PresenterPlaceholderComesFromTheDecksBranding) {
+    EXPECT_EQ(expandPlaceholders("{presenter}: talk", {.presenter = "Ada Lovelace"}), "Ada Lovelace: talk");
+
+    Presentation deck;
+    SlideTemplate look;
+    look.decorations = {Label{.text = "By {presenter}"}};
+    deck.setTemplate("default", look);
+    deck.appendSlide({});
+    deck.setBranding({.presenter = "Ada"});
+    SlideNavigator nav(&deck);
+    EXPECT_EQ(map(nav.look()["decorations"].toList().value(0))["text"], "By Ada");
+}
+
 TEST(SlideTemplate, StepsPlaceholderIsEmptyWithoutSteps) {
     EXPECT_EQ(expandPlaceholders("{slide}{steps}", {.slide = 1, .count = 1}), "1");
 }
@@ -140,4 +153,60 @@ TEST(PresentationTemplates, TheNavigatorsLookFollowsSlidesStepsAndTemplates) {
     deck.setTemplate("t", t);
     EXPECT_EQ(map(nav.look()["background"])["color"], "navy");
     EXPECT_GE(changes, 2);
+}
+
+TEST(Branding, LogoAndSponsorsAreLeftOutWithoutBranding) {
+    SlideTemplate t;
+    t.decorations = {Logo{.bounds = {0.9, 0, 0.1, 0.1}}, Sponsors{}, Shape{}};
+    const QVariantList decorations = toVariant(t, {}).value("decorations").toList();
+    ASSERT_EQ(decorations.size(), 1);
+    EXPECT_EQ(map(decorations[0])["kind"], "rectangle");
+}
+
+TEST(Branding, TheLogoIsAPictureOfTheDecksLogo) {
+    SlideTemplate t;
+    t.decorations = {Logo{.bounds = {0.9, 0, 0.1, 0.1}, .panel = {.color = "white", .padding = 12}}};
+    const Branding branding{.logo = QUrl("file:///logo.png")};
+    const QVariantMap logo = map(toVariant(t, {}, branding)["decorations"].toList().value(0));
+    EXPECT_EQ(logo["kind"], "picture");
+    EXPECT_EQ(logo["location"], "file:///logo.png");
+    EXPECT_EQ(logo["bounds"].toRectF(), QRectF(0.9, 0, 0.1, 0.1));
+    EXPECT_EQ(logo["fit"], "contain");
+    EXPECT_EQ(map(logo["panel"])["color"], "white");
+    EXPECT_EQ(map(logo["panel"])["padding"], 12.0);
+}
+
+TEST(Branding, SponsorsListTheirLogosUnderALabel) {
+    SlideTemplate t;
+    t.overlays = {Sponsors{.label = "Thanks to our {count} sponsors"}};
+    const Branding branding{.sponsors = {{.name = "Acme", .logo = QUrl("file:///acme.png")}, {.name = "Initech"}}};
+    const QVariantMap sponsors = map(toVariant(t, {.count = 2}, branding)["overlays"].toList().value(0));
+    EXPECT_EQ(sponsors["kind"], "sponsors");
+    EXPECT_EQ(sponsors["label"], "Thanks to our 2 sponsors") << "placeholders are filled";
+    const QVariantList logos = sponsors["logos"].toList();
+    ASSERT_EQ(logos.size(), 2);
+    EXPECT_EQ(map(logos[0])["name"], "Acme");
+    EXPECT_EQ(map(logos[0])["location"], "file:///acme.png");
+    EXPECT_EQ(map(logos[1])["location"], "") << "no logo: QML shows the name";
+
+    t.overlays = {Sponsors{.label = ""}};
+    EXPECT_EQ(map(toVariant(t, {}, branding)["overlays"].toList().value(0))["labelHeight"], 0.0)
+        << "no label takes no room";
+}
+
+TEST(Branding, TheNavigatorsLookFollowsTheDecksBranding) {
+    Presentation deck;
+    SlideTemplate look;
+    look.decorations = {Logo{}};
+    deck.setTemplate("default", look);
+    deck.appendSlide({.title = "One"});
+    SlideNavigator nav(&deck);
+    EXPECT_TRUE(nav.look()["decorations"].toList().isEmpty());
+
+    int changes = 0;
+    QObject::connect(&nav, &SlideNavigator::lookChanged, [&] { ++changes; });
+    deck.setBranding({.logo = QUrl("file:///logo.png")});
+    deck.setBranding({.logo = QUrl("file:///logo.png")}); // no change: no signal
+    EXPECT_EQ(changes, 1);
+    EXPECT_EQ(map(nav.look()["decorations"].toList().value(0))["location"], "file:///logo.png");
 }

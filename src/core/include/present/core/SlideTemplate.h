@@ -1,5 +1,6 @@
 #pragma once
 
+#include "present/core/Branding.h"
 #include "present/core/PageRect.h"
 
 #include <QDate>
@@ -17,7 +18,8 @@
 //   - fonts, colours and placement of the title, subtitle and body,
 //   - the background: a colour, a gradient and/or an image,
 //   - decorations drawn on every slide that uses it: shapes, pictures and
-//     text, behind the content or over it,
+//     text, behind the content or over it, and places for the deck's logo
+//     and sponsors (Branding.h),
 //   - the footer: on or off, and what it says.
 //
 // Sizes are in page pixels (the page is 1920x1080, scaled to the screen) and
@@ -26,7 +28,7 @@
 //
 // Text in footers and text decorations can use placeholders, filled in for
 // each slide (see expandPlaceholders()):
-//   {slide} {count} {title} {date} {step} {stepCount}
+//   {slide} {count} {title} {date} {step} {stepCount} {presenter}
 //   {steps}: "  ·  2/4" on a slide with steps, and nothing otherwise
 
 namespace present::core
@@ -165,7 +167,47 @@ namespace present::core
 		friend bool operator==(Label const&, Label const&) = default;
 	};
 
-	using Decoration = std::variant<Shape, Picture, Label>;
+	/// A panel behind pictures, e.g. white behind dark logos on a dark slide.
+	/// Its colour, opacity, corner radius and border are a Backdrop's; its
+	/// padding is space kept inside the panel, around the pictures. No colour:
+	/// no panel. (fitToText doesn't apply.)
+	using Panel = Backdrop;
+
+	/// The deck's main logo (Branding::logo) in a box: put one on every
+	/// template that should carry it. Nothing shows when the deck has no logo.
+	struct Logo
+	{
+		PageRect bounds;
+		ImageFit fit = ImageFit::Contain;
+		Panel panel;
+		double opacity = 1.0;
+		double rotation = 0.0;
+
+		friend bool operator==(Logo const&, Logo const&) = default;
+	};
+
+	/// The deck's sponsors (Branding::sponsors): a label such as "Sponsored by"
+	/// over a row of their logos, each fitted into an equal share of the row.
+	/// Nothing shows, the label included, when the deck has no sponsors.
+	struct Sponsors
+	{
+		PageRect bounds;
+		/// Above the logos; may use placeholders. Empty: no label, all logos.
+		QString label = QStringLiteral("Sponsored by");
+		TextStyle labelStyle{
+			.size = 32.0, .color = QStringLiteral("#94a3b8"), .align = HAlign::Center, .verticalAlign = VAlign::Bottom};
+		/// The label's share of the height, from 0 to 1.
+		double labelHeight = 0.25;
+		/// Between the label and the logos, and between logos, in page pixels.
+		double spacing = 32.0;
+		/// Behind the row of logos (not the label).
+		Panel panel;
+		double opacity = 1.0;
+
+		friend bool operator==(Sponsors const&, Sponsors const&) = default;
+	};
+
+	using Decoration = std::variant<Shape, Picture, Label, Logo, Sponsors>;
 
 	/// A band of text along the bottom of the page, in three parts; each may use
 	/// placeholders.
@@ -219,6 +261,7 @@ namespace present::core
 		int stepIndex = 0;
 		int stepCount = 0;
 		QDate date = QDate::currentDate();
+		QString presenter; ///< Branding::presenter
 	};
 
 	/// `text` with its placeholders ({slide}, ...) filled in. Unknown ones stay.
@@ -227,7 +270,11 @@ namespace present::core
 	/// The template as nested maps and lists for QML: enums as strings ("left",
 	/// "cover", "ellipse", ...), URLs as strings, each decoration with a "kind",
 	/// empty font families replaced by the template's, and placeholders filled.
-	QVariantMap toVariant(SlideTemplate const& slideTemplate, PlaceholderValues const& values);
+	/// A Logo becomes a "picture" of `branding`'s logo, with its "panel";
+	/// Sponsors become "sponsors" with "logos": [{name, location}]. Either is
+	/// left out when `branding` has nothing for it.
+	QVariantMap toVariant(
+		SlideTemplate const& slideTemplate, PlaceholderValues const& values, Branding const& branding = {});
 
 	/// A text style for QML, as in the template's map; an empty font family
 	/// becomes `fallbackFontFamily` (usually the template's).

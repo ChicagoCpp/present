@@ -171,6 +171,18 @@ Templates (`core/SlideTemplate.h`) are defined in C++ for now. Next steps:
 - **Remote viewers**: audience browsers draw title and body without the
   template; the template (or a picture of the slide) needs sending too.
 
+### Branding: what's next
+The deck's logo and sponsors (`core/Branding.h`) are set in C++ for now.
+- **Editing in the app**: a deck settings dialog to pick the logo and add,
+  remove and reorder sponsors (name + logo file).
+- **Saved with the deck**, logos copied into or referenced from the deck
+  file, once there is one.
+- **Sponsor tiers**: e.g. "Gold" sponsors in a bigger row above the rest; a
+  `tier` on `Sponsor` and a tier filter on the `Sponsors` decoration.
+- **Many sponsors**: wrap onto more rows instead of shrinking every logo.
+- **A closing "Thanks to our sponsors" slide**: a template with a large
+  `Sponsors` area already does it; worth a demo.
+
 ### Deck styles
 The look of code listings is in one QML singleton, `CodeStyle.qml` (colours,
 dimming, animation), and token colours in `code::CodeTheme`. Qt Style Sheets

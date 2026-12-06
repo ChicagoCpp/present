@@ -105,8 +105,27 @@ Each entry lists what was asked, what was decided, and where it lives.
   `fitToText` (hug the lines rather than fill the box). Drawn by
   `TextBackdrop.qml`. The demo "title" template puts backdrops on every title
   slide element.
+- **Logo and sponsors** (asked: a main logo for the presenter on every slide,
+  top right; and a title-slide area for affiliate and sponsor logos, labelled
+  "Sponsored by", that does *not* carry through to other slides).
+  - The deck holds a `Branding` (`core/Branding.h`): the presenter's name
+    (the `{presenter}` placeholder), a logo, and a list of `Sponsor`s, each
+    with a name and a logo. Get and set it with
+    `Presentation::branding()` and `setBranding()`.
+  - Templates decide where those go, with two decorations:
+    - `Logo` shows the deck's logo in its bounds.
+    - `Sponsors` is a label (placeholders allowed) over a row of equal cells,
+      one contain-fitted logo per sponsor. A sponsor without a logo, or whose
+      logo won't load, shows its name instead.
+  - Each has an optional `Panel` (a `Backdrop` whose padding is inside), such
+    as white behind dark logos on a dark slide.
+  - Either decoration is dropped when the deck has nothing for it. "Title
+    slide only" works by putting `Sponsors` in the title template alone.
+  - **Why the deck and not the template:** one template can serve decks with
+    different logos.
 - Demo templates are in main.cpp: "title", "content" (the default), "code" and
-  "busy".
+  "busy". Every one shows the deck logo (Chicago C++, from `assets/`); "title"
+  also has the large logo and the sponsors area.
 
 ### Steps (`core/Steps.h`)
 - **Asked:** step through elements within a slide. For code, show each step's

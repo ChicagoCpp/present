@@ -167,4 +167,16 @@ const SlideTemplate& Presentation::templateFor(const Slide& slide) const {
     return builtIn;
 }
 
+const Branding& Presentation::branding() const {
+    return m_branding;
+}
+
+void Presentation::setBranding(Branding branding) {
+    if (branding == m_branding) {
+        return;
+    }
+    m_branding = std::move(branding);
+    emit brandingChanged();
+}
+
 } // namespace present::core

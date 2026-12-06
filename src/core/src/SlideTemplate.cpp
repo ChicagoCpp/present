@@ -56,9 +56,10 @@ namespace present::core
 		class Converter
 		{
 		public:
-			Converter(SlideTemplate const& slideTemplate, PlaceholderValues const& values)
+			Converter(SlideTemplate const& slideTemplate, PlaceholderValues const& values, Branding const& branding)
 				: m_template(slideTemplate)
 				, m_values(values)
+				, m_branding(branding)
 			{
 			}
 
@@ -152,12 +153,60 @@ namespace present::core
 				};
 			}
 
+			QVariantMap operator()(Logo const& logo) const
+			{
+				if (m_branding.logo.isEmpty())
+				{
+					return {};
+				}
+				return {
+					{QStringLiteral("kind"), QStringLiteral("picture")},
+					{QStringLiteral("location"), m_branding.logo.toString()},
+					{QStringLiteral("bounds"), logo.bounds.toRectF()},
+					{QStringLiteral("fit"), name(logo.fit)},
+					{QStringLiteral("panel"), backdrop(logo.panel)},
+					{QStringLiteral("opacity"), logo.opacity},
+					{QStringLiteral("rotation"), logo.rotation},
+				};
+			}
+
+			QVariantMap operator()(Sponsors const& sponsors) const
+			{
+				if (m_branding.sponsors.empty())
+				{
+					return {};
+				}
+				QVariantList logos;
+				for (Sponsor const& sponsor : m_branding.sponsors)
+				{
+					logos.append(QVariantMap{
+						{QStringLiteral("name"), sponsor.name},
+						{QStringLiteral("location"), sponsor.logo.toString()},
+					});
+				}
+				return {
+					{QStringLiteral("kind"), QStringLiteral("sponsors")},
+					{QStringLiteral("bounds"), sponsors.bounds.toRectF()},
+					{QStringLiteral("label"), expandPlaceholders(sponsors.label, m_values)},
+					{QStringLiteral("labelStyle"), style(sponsors.labelStyle)},
+					{QStringLiteral("labelHeight"), sponsors.label.isEmpty() ? 0.0 : sponsors.labelHeight},
+					{QStringLiteral("spacing"), sponsors.spacing},
+					{QStringLiteral("panel"), backdrop(sponsors.panel)},
+					{QStringLiteral("opacity"), sponsors.opacity},
+					{QStringLiteral("logos"), logos},
+				};
+			}
+
 			QVariantList decorations(std::vector<Decoration> const& decorations) const
 			{
 				QVariantList list;
 				for (Decoration const& decoration : decorations)
 				{
-					list.append(std::visit(*this, decoration));
+					// Empty: nothing to show (a Logo or Sponsors with no branding).
+					if (QVariantMap map = std::visit(*this, decoration); !map.isEmpty())
+					{
+						list.append(map);
+					}
 				}
 				return list;
 			}
@@ -191,6 +240,7 @@ namespace present::core
 		private:
 			SlideTemplate const& m_template;
 			PlaceholderValues const& m_values;
+			Branding const& m_branding;
 		};
 	} // namespace
 
@@ -203,19 +253,20 @@ namespace present::core
 		QString const steps = values.stepCount > 0
 								  ? QStringLiteral("  ·  %1/%2").arg(values.stepIndex).arg(values.stepCount)
 								  : QString();
-		// The title last, so braces in a title stay as they are.
+		// Names and titles last, so braces in them stay as they are.
 		return text.replace(QStringLiteral("{slide}"), QString::number(values.slide))
 			.replace(QStringLiteral("{count}"), QString::number(values.count))
 			.replace(QStringLiteral("{stepCount}"), QString::number(values.stepCount))
 			.replace(QStringLiteral("{steps}"), steps)
 			.replace(QStringLiteral("{step}"), QString::number(values.stepIndex))
 			.replace(QStringLiteral("{date}"), QLocale().toString(values.date, QLocale::LongFormat))
+			.replace(QStringLiteral("{presenter}"), values.presenter)
 			.replace(QStringLiteral("{title}"), values.title);
 	}
 
-	QVariantMap toVariant(SlideTemplate const& slideTemplate, PlaceholderValues const& values)
+	QVariantMap toVariant(SlideTemplate const& slideTemplate, PlaceholderValues const& values, Branding const& branding)
 	{
-		return Converter(slideTemplate, values).all();
+		return Converter(slideTemplate, values, branding).all();
 	}
 
 	QVariantMap toVariant(TextStyle const& style, QString const& fallbackFontFamily)
@@ -223,6 +274,7 @@ namespace present::core
 		SlideTemplate fonts;
 		fonts.fontFamily = fallbackFontFamily;
 		PlaceholderValues const none;
-		return Converter(fonts, none).style(style);
+		Branding const noBranding;
+		return Converter(fonts, none, noBranding).style(style);
 	}
 } // namespace present::core

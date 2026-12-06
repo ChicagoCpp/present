@@ -22,6 +22,7 @@ SlideNavigator::SlideNavigator(Presentation* presentation, QObject* parent)
                 onDataChanged(topLeft.row(), bottomRight.row());
             });
     connect(presentation, &Presentation::templatesChanged, this, &SlideNavigator::lookChanged);
+    connect(presentation, &Presentation::brandingChanged, this, &SlideNavigator::lookChanged);
     // The look's placeholders show the slide and step.
     connect(this, &SlideNavigator::currentChanged, this, &SlideNavigator::lookChanged);
     connect(this, &SlideNavigator::stepChanged, this, &SlideNavigator::lookChanged);
@@ -115,11 +116,15 @@ QVariantMap SlideNavigator::look() const {
     const Slide slide = currentSlide();
     const SlideTemplate fallback;
     const SlideTemplate& slideTemplate = m_presentation ? m_presentation->templateFor(slide) : fallback;
-    return toVariant(slideTemplate, {.slide = m_index + 1,
-                                     .count = count(),
-                                     .title = slide.title,
-                                     .stepIndex = m_stepIndex,
-                                     .stepCount = stepCount()});
+    const Branding branding = m_presentation ? m_presentation->branding() : Branding{};
+    return toVariant(slideTemplate,
+                     {.slide = m_index + 1,
+                      .count = count(),
+                      .title = slide.title,
+                      .stepIndex = m_stepIndex,
+                      .stepCount = stepCount(),
+                      .presenter = branding.presenter},
+                     branding);
 }
 
 QVariantList SlideNavigator::bulletLists() const {

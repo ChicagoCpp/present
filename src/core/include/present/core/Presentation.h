@@ -62,15 +62,22 @@ public:
     /// The template slide uses: its own, else the default, else the built-in look.
     const SlideTemplate& templateFor(const Slide& slide) const;
 
+    /// The deck's logo and sponsors, placed by templates' Logo and Sponsors
+    /// decorations (see Branding.h).
+    const Branding& branding() const;
+    void setBranding(Branding branding);
+
 signals:
     void countChanged();
     /// A template was added, changed or removed, or the default changed.
     void templatesChanged();
+    void brandingChanged();
 
 private:
     QList<Slide> m_slides;
     std::map<QString, SlideTemplate> m_templates;
     QString m_defaultTemplateKey;
+    Branding m_branding;
 };
 
 } // namespace present::core

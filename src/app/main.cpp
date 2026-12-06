@@ -17,7 +17,9 @@ namespace
 	void addTemplates(present::core::Presentation& deck)
 	{
 		using namespace present::core;
-		QUrl const mark = QUrl::fromLocalFile(QStringLiteral(PRESENT_SOURCE_DIR "/assets/holiday_title.png"));
+		QUrl const titlePicture = QUrl::fromLocalFile(QStringLiteral(PRESENT_SOURCE_DIR "/assets/holiday_title.png"));
+		// The deck's logo, top right on every slide (Logo below shows it).
+		Logo const cornerLogo{.bounds = {.x = 0.865, .y = 0.05, .width = 0.11, .height = 0.11}};
 		QString const ink = QStringLiteral("#0f172a");
 		QString const accent = QStringLiteral("#2563eb");
 
@@ -41,7 +43,7 @@ namespace
 				.bounds = {.x = 0.025, .y = 0.915, .width = 0.95, .height = 0.0},
 				.stroke = QStringLiteral("#cbd5e1"),
 				.strokeWidth = 2.0},
-			Picture{.location = mark, .bounds = {.x = 0.905, .y = 0.06, .width = 0.06, .height = 0.1067}},
+			cornerLogo,
 		};
 		content.footer.left = QStringLiteral("Presenter's Present");
 		content.footer.style.color = QStringLiteral("#64748b");
@@ -62,6 +64,9 @@ namespace
 		// A dark panel behind each piece of text, hugging it, so the text reads
 		// over the picture while the picture still shows around and through it.
 		Backdrop const panel{.color = ink, .opacity = 0.65, .padding = 24.0, .cornerRadius = 16.0, .fitToText = true};
+		// Behind the sponsors' logos: light enough for dark logos, a little grey
+		// so it doesn't glare against the dark picture.
+		Panel const logoPanel{.color = QStringLiteral("#cbd5e1"), .opacity = 0.9, .padding = 20.0, .cornerRadius = 16.0};
 		title.title = {
 			.bounds = {.x = 0.1, .y = 0.1, .width = 0.8, .height = 0.22},
 			.style = {.size = 130.0, .color = QStringLiteral("#ffffff"), .bold = true,
@@ -85,13 +90,32 @@ namespace
 			// 	.bounds = {.x = 0.42, .y = 0.55, .width = 0.16, .height = 0.0},
 			// 	.stroke = QStringLiteral("#38bdf8"),
 			// 	.strokeWidth = 6.0},
-			Picture{.location = mark, .bounds = {.x = 0, .y = 0, .width = 1, .height = 1}},
+			Picture{.location = titlePicture, .bounds = {.x = 0, .y = 0, .width = 1, .height = 1}},
+			// Who and when, just under the subtitle.
 			Label{
-				.text = QStringLiteral("{date}"),
-				.bounds = {.x = 0.1, .y = 0.86, .width = 0.8, .height = 0.05},
+				.text = QStringLiteral("{presenter}: {date}"),
+				.bounds = {.x = 0.1, .y = 0.46, .width = 0.8, .height = 0.05},
 				.style = {.size = 30.0, .color = QStringLiteral("#94a3b8"), .align = HAlign::Center,
 						  .backdrop = {.color = ink, .opacity = 0.65, .padding = 12.0, .cornerRadius = 10.0,
 									   .fitToText = true}}},
+			// The deck's logo, large, below that; the sponsors in the bottom-left
+			// corner, 0.05 in from the edges. Each sits on a light panel so dark
+			// logos read over the dark picture. Only this template has a Sponsors
+			// area, so sponsors show on the title slide alone.
+			// The Chicago C++ logo's light blue needs a dark panel, unlike the
+			// sponsor's dark lettering.
+			Logo{
+				.bounds = {.x = 0.39, .y = 0.55, .width = 0.22, .height = 0.2},
+				.panel = {.color = ink, .opacity = 0.8, .padding = 20.0, .cornerRadius = 16.0}},
+			Sponsors{
+				.bounds = {.x = 0.05, .y = 0.71, .width = 0.3, .height = 0.24},
+				.labelStyle = {.size = 34.0, .color = QStringLiteral("#e2e8f0"), .align = HAlign::Left,
+							   .verticalAlign = VAlign::Bottom,
+							   .backdrop = {.color = ink, .opacity = 0.65, .padding = 10.0, .cornerRadius = 10.0,
+											.fitToText = true}},
+				.labelHeight = 0.22,
+				.spacing = 16.0,
+				.panel = logoPanel},
 		};
 		title.footer.visible = false;
 		deck.setTemplate(QStringLiteral("title"), title);
@@ -102,7 +126,7 @@ namespace
 		busy.displayName = QStringLiteral("Over a picture");
 		busy.background.image =
 			QUrl::fromLocalFile(QStringLiteral(PRESENT_SOURCE_DIR "/src/app/demo/busy-background.svg"));
-		busy.decorations.clear();
+		busy.decorations = {cornerLogo};
 		busy.title.style.color = QStringLiteral("#ffffff");
 		busy.title.style.backdrop = {
 			.color = ink, .opacity = 0.7, .padding = 28.0, .cornerRadius = 16.0, .fitToText = true};
@@ -119,6 +143,16 @@ namespace
 		deck.setTemplate(QStringLiteral("busy"), busy);
 
 		deck.setDefaultTemplateKey(QStringLiteral("content"));
+
+		// Whose deck it is, and who sponsors it: placed by the templates' Logo
+		// and Sponsors decorations.
+		deck.setBranding({
+			.presenter = QStringLiteral("Robert Douglas"),
+			.logo = QUrl::fromLocalFile(QStringLiteral(PRESENT_SOURCE_DIR "/assets/ChicagoC++.png")),
+			.sponsors = {{.name = QStringLiteral("Selby Jennings"),
+						  .logo = QUrl::fromLocalFile(
+							  QStringLiteral(PRESENT_SOURCE_DIR "/assets/selby_jennings_2022_large.png"))}},
+		});
 	}
 
 	void addRobsPresentation(present::core::Presentation& deck)

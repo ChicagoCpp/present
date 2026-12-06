@@ -1,6 +1,7 @@
 # present_core: the document model. Depends only on QtCore so it can be unit
 # tested headlessly and reused by any front end (Widgets, QML, remote viewer).
 qt_add_library(present_core STATIC
+    include/present/core/Branding.h
     include/present/core/BulletList.h
     include/present/core/CodeLayout.h
     include/present/core/LineRange.h
