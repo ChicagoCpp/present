@@ -129,3 +129,18 @@ TEST_F(SlideNavigatorTest, ExposesCurrentSlidesScreenCapture)
 	EXPECT_FALSE(nav.hasScreenCapture());
 	EXPECT_TRUE(nav.screenCaptureBounds().isNull());
 }
+
+TEST_F(SlideNavigatorTest, ExposesCurrentSlidesVideo)
+{
+	EXPECT_FALSE(nav.hasVideo());
+	EXPECT_TRUE(nav.videoBounds().isNull());
+
+	Slide withVideo = deck.slide(0);
+	withVideo.video = present::core::Video{
+		.location = QUrl("https://example.com/clip.mp4"),
+		.bounds = {.x = 0.1, .y = 0.2, .width = 0.3, .height = 0.4}};
+	deck.setSlide(0, withVideo);
+
+	EXPECT_TRUE(nav.hasVideo());
+	EXPECT_EQ(nav.videoBounds(), QRectF(0.1, 0.2, 0.3, 0.4));
+}

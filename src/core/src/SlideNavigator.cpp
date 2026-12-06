@@ -69,6 +69,15 @@ QRectF SlideNavigator::screenCaptureBounds() const {
     return capture ? capture->bounds.toRectF() : QRectF();
 }
 
+bool SlideNavigator::hasVideo() const {
+    return currentSlide().video.has_value();
+}
+
+QRectF SlideNavigator::videoBounds() const {
+    auto const video = currentSlide().video;
+    return video ? video->bounds.toRectF() : QRectF();
+}
+
 void SlideNavigator::setCurrentIndex(int index) {
     if (count() == 0) {
         return;

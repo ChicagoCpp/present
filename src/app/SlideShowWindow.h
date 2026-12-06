@@ -14,6 +14,11 @@ namespace present::capture
 	class CaptureManager;
 } // namespace present::capture
 
+namespace present::media
+{
+	class VideoPlayer;
+} // namespace present::media
+
 namespace present::app
 {
 	/// The full-screen presentation output: a separate top-level Qt Quick window
@@ -23,7 +28,9 @@ namespace present::app
 		Q_OBJECT
 
 	public:
-		SlideShowWindow(core::SlideNavigator* navigator, capture::CaptureManager* capture);
+		SlideShowWindow(
+			core::SlideNavigator* navigator, capture::CaptureManager* capture,
+			media::VideoPlayer* player);
 
 		void showOn(QScreen* screen);
 	};

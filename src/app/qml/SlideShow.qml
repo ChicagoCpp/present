@@ -24,13 +24,19 @@ SlideView {
             show.navigator.last(); break
         case Qt.Key_Escape:
             show.exitRequested(); break
+        case Qt.Key_K: case Qt.Key_P:
+            if (show.player && show.navigator.hasVideo) show.player.togglePlayback()
+            break
         default:
             return
         }
         event.accepted = true
     }
 
+    // Below the slide content (z: -1): clicks on controls (video, capture source)
+    // reach them, and clicks anywhere else fall through to here.
     MouseArea {
+        z: -1
         anchors.fill: parent
         acceptedButtons: Qt.LeftButton | Qt.RightButton
         onClicked: (mouse) => mouse.button === Qt.RightButton ? show.navigator.previous()

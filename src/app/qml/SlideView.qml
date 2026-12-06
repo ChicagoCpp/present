@@ -14,8 +14,14 @@ Rectangle {
     property QtObject navigator: null
     // A present::capture::CaptureManager, set from C++ (optional).
     property QtObject capture: null
+    // A present::media::VideoPlayer, set from C++ (optional).
+    property QtObject player: null
 
     readonly property bool showsCapture: navigator !== null && navigator.hasScreenCapture
+    readonly property bool showsVideo: navigator !== null && navigator.hasVideo
+    // Left edge (page fraction) of the leftmost element beside the body text; 1 = none.
+    readonly property real elementsLeft: Math.min(showsCapture ? captureView.bounds.x : 1,
+                                                  showsVideo ? videoView.bounds.x : 1)
 
     // Page margins and the gap between body text and a live capture, in page fractions.
     readonly property real marginX: 0.0625
@@ -50,9 +56,9 @@ Rectangle {
                 textFormat: Text.PlainText
             }
             Text {
-                // With a live capture, stop just short of its left edge.
-                width: root.showsCapture
-                       ? Math.max(0, (captureView.bounds.x - root.captureGap - root.marginX) * page.width)
+                // Beside a live capture or video, stop just short of its left edge.
+                width: root.elementsLeft < 1
+                       ? Math.max(0, (root.elementsLeft - root.captureGap - root.marginX) * page.width)
                        : parent.width
                 text: root.navigator ? root.navigator.body : ""
                 font.pixelSize: 56
@@ -70,6 +76,19 @@ Rectangle {
             visible: root.showsCapture
             capture: root.capture
             description: root.navigator ? root.navigator.screenCaptureDescription : ""
+            x: bounds.x * page.width
+            y: bounds.y * page.height
+            width: bounds.width * page.width
+            height: bounds.height * page.height
+        }
+
+        VideoClip {
+            id: videoView
+            // Placement from the slide, in page fractions.
+            readonly property rect bounds: root.navigator ? root.navigator.videoBounds
+                                                          : Qt.rect(0, 0, 0, 0)
+            visible: root.showsVideo
+            player: root.player
             x: bounds.x * page.width
             y: bounds.y * page.height
             width: bounds.width * page.width

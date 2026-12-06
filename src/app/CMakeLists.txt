@@ -10,6 +10,8 @@ qt_add_executable(present
     SlideShowWindow.cpp
     RegionSelector.h
     RegionSelector.cpp
+    AudioMixerPanel.h
+    AudioMixerPanel.cpp
 )
 
 qt_add_qml_module(present
@@ -19,12 +21,14 @@ qt_add_qml_module(present
         qml/SlideView.qml
         qml/SlideShow.qml
         qml/LiveCapture.qml
+        qml/VideoClip.qml
 )
 
 target_link_libraries(present PRIVATE
     present::core
     present::remote
     present::capture
+    present::media
     Qt6::Widgets
     Qt6::Quick
     Qt6::QuickWidgets

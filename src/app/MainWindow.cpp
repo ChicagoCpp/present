@@ -1,16 +1,21 @@
 #include "MainWindow.h"
 
+#include "AudioMixerPanel.h"
 #include "RegionSelector.h"
 #include "SlideShowWindow.h"
 #include "present/capture/CaptureManager.h"
 #include "present/core/Presentation.h"
 #include "present/core/SlideNavigator.h"
+#include "present/media/AudioMixer.h"
+#include "present/media/VideoPlayer.h"
 #include "present/remote/RemoteServer.h"
 
 #include <QAction>
 #include <QApplication>
 #include <QDockWidget>
+#include <QFileDialog>
 #include <QFormLayout>
+#include <QInputDialog>
 #include <QGuiApplication>
 #include <QLabel>
 #include <QLineEdit>
@@ -34,7 +39,11 @@ namespace present::app
 		, m_navigator(new core::SlideNavigator(presentation, this))
 		, m_remote(new remote::RemoteServer(m_navigator, this))
 		, m_capture(new capture::CaptureManager(presentation, m_navigator, this))
+		, m_player(new media::VideoPlayer(m_navigator, this))
+		, m_mixer(new media::AudioMixer(this))
 	{
+		// The video's sound also goes into the microphone mix.
+		connect(m_player, &media::VideoPlayer::audioBuffer, m_mixer, &media::AudioMixer::addMediaAudio);
 		setWindowTitle(QStringLiteral("present"));
 		createCanvas();
 		createDocks();
@@ -77,6 +86,7 @@ namespace present::app
 		m_canvas->rootObject()->setProperty(
 			"navigator", QVariant::fromValue<QObject*>(m_navigator));
 		m_canvas->rootObject()->setProperty("capture", QVariant::fromValue<QObject*>(m_capture));
+		m_canvas->rootObject()->setProperty("player", QVariant::fromValue<QObject*>(m_player));
 		setCentralWidget(m_canvas);
 	}
 
@@ -120,6 +130,12 @@ namespace present::app
 		notesDock->setWidget(m_notesEdit);
 		addDockWidget(Qt::BottomDockWidgetArea, notesDock);
 
+		// Microphone + video audio mix, for a virtual microphone.
+		auto* mixerDock = new QDockWidget(tr("Audio Mixer"), this);
+		mixerDock->setObjectName(QStringLiteral("mixerDock"));
+		mixerDock->setWidget(new AudioMixerPanel(m_mixer));
+		addDockWidget(Qt::RightDockWidgetArea, mixerDock);
+
 		connect(
 			m_titleEdit, &QLineEdit::textEdited, this, &MainWindow::commitEditorsToCurrentSlide);
 		connect(
@@ -146,6 +162,16 @@ namespace present::app
 		m_removeCapture = slideMenu->addAction(
 			tr("Remove Li&ve Capture"), m_capture,
 			&capture::CaptureManager::removeFromCurrentSlide);
+		slideMenu->addSeparator();
+		m_addVideoUrl =
+			slideMenu->addAction(tr("Add &Video from URL…"), this, &MainWindow::addVideoFromUrl);
+		m_addVideoFile =
+			slideMenu->addAction(tr("Add Video &File…"), this, &MainWindow::addVideoFile);
+		m_removeVideo = slideMenu->addAction(
+			tr("Remo&ve Video"), this, [this] { setCurrentVideo(std::nullopt); });
+		m_playVideo = slideMenu->addAction(
+			tr("&Play/Pause Video"), m_player, &media::VideoPlayer::togglePlayback);
+		m_playVideo->setShortcut(QKeySequence(Qt::CTRL | Qt::SHIFT | Qt::Key_Space));
 
 		QMenu* showMenu = menuBar()->addMenu(tr("S&how"));
 		QAction* start =
@@ -172,6 +198,7 @@ namespace present::app
 		toolbar->addAction(add);
 		toolbar->addAction(remove);
 		toolbar->addAction(m_addCapture);
+		toolbar->addAction(m_addVideoUrl);
 		toolbar->addSeparator();
 		toolbar->addAction(start);
 		toolbar->addAction(remote);
@@ -200,6 +227,11 @@ namespace present::app
 		m_notesEdit->setEnabled(enabled);
 		m_addCapture->setEnabled(enabled && !m_navigator->hasScreenCapture());
 		m_removeCapture->setEnabled(m_navigator->hasScreenCapture());
+		// "Add" on a slide that already has a video replaces it.
+		m_addVideoUrl->setEnabled(enabled);
+		m_addVideoFile->setEnabled(enabled);
+		m_removeVideo->setEnabled(m_navigator->hasVideo());
+		m_playVideo->setEnabled(m_navigator->hasVideo());
 
 		QModelIndex const index = m_presentation->index(m_navigator->currentIndex());
 		if (m_slideList->currentIndex() != index)
@@ -252,7 +284,7 @@ namespace present::app
 		}
 		if (!m_slideShow)
 		{
-			m_slideShow = new SlideShowWindow(m_navigator, m_capture);
+			m_slideShow = new SlideShowWindow(m_navigator, m_capture, m_player);
 		}
 		// Prefer a screen other than the one the editor is on (i.e. the projector).
 		QScreen* target = screen();
@@ -308,5 +340,52 @@ namespace present::app
 			[this, screenName](QRect const& region) { m_capture->useRegion(screenName, region); });
 		selector->showFullScreen();
 		selector->activateWindow();
+	}
+
+	void MainWindow::addVideoFromUrl()
+	{
+		bool ok = false;
+		QString const text = QInputDialog::getText(
+			this, tr("Add Video"),
+			tr("Direct link to a video file or stream (.mp4, .webm, .m3u8, …).\n"
+			   "Web pages such as a YouTube watch link won't play."),
+			QLineEdit::Normal, QString(), &ok);
+		QUrl const url = QUrl::fromUserInput(text.trimmed());
+		if (ok && url.isValid() && !url.isEmpty())
+		{
+			setCurrentVideo(url);
+		}
+	}
+
+	void MainWindow::addVideoFile()
+	{
+		QString const path = QFileDialog::getOpenFileName(
+			this, tr("Add Video File"), QString(),
+			tr("Videos (*.mp4 *.m4v *.mov *.webm *.mkv *.avi);;All files (*)"));
+		if (!path.isEmpty())
+		{
+			setCurrentVideo(QUrl::fromLocalFile(path));
+		}
+	}
+
+	void MainWindow::setCurrentVideo(std::optional<QUrl> const& location)
+	{
+		if (!m_navigator->hasCurrent())
+		{
+			return;
+		}
+		core::Slide slide = m_navigator->currentSlide();
+		if (!location)
+		{
+			slide.video.reset();
+		}
+		else
+		{
+			// Replacing a slide's video keeps its placement and options.
+			core::Video video = slide.video.value_or(core::Video{});
+			video.location = *location;
+			slide.video = video;
+		}
+		m_presentation->setSlide(m_navigator->currentIndex(), slide);
 	}
 } // namespace present::app

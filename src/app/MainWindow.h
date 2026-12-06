@@ -1,6 +1,9 @@
 #pragma once
 
 #include <QMainWindow>
+#include <QUrl>
+
+#include <optional>
 
 class QAction;
 class QLabel;
@@ -24,6 +27,12 @@ namespace present::remote
 {
 	class RemoteServer;
 } // namespace present::remote
+
+namespace present::media
+{
+	class AudioMixer;
+	class VideoPlayer;
+} // namespace present::media
 
 namespace present::app
 {
@@ -51,11 +60,16 @@ namespace present::app
 		void startSlideShow();
 		void toggleRemoteViewing(bool enabled);
 		void selectCaptureRegion(QString const& screenName);
+		void addVideoFromUrl();
+		void addVideoFile();
+		void setCurrentVideo(std::optional<QUrl> const& location);
 
 		core::Presentation* m_presentation;
 		core::SlideNavigator* m_navigator;
 		remote::RemoteServer* m_remote;
 		capture::CaptureManager* m_capture;
+		media::VideoPlayer* m_player;
+		media::AudioMixer* m_mixer;
 		SlideShowWindow* m_slideShow = nullptr;
 
 		QQuickWidget* m_canvas = nullptr;
@@ -66,6 +80,10 @@ namespace present::app
 		QLabel* m_remoteStatus = nullptr;
 		QAction* m_addCapture = nullptr;
 		QAction* m_removeCapture = nullptr;
+		QAction* m_addVideoUrl = nullptr;
+		QAction* m_addVideoFile = nullptr;
+		QAction* m_removeVideo = nullptr;
+		QAction* m_playVideo = nullptr;
 		bool m_syncing = false; ///< true while we push model -> editors, to ignore the echo
 	};
 } // namespace present::app

@@ -25,6 +25,9 @@ class SlideNavigator : public QObject {
     Q_PROPERTY(QString screenCaptureDescription READ screenCaptureDescription NOTIFY currentChanged)
     /// The live capture's placement in page fractions (see PageRect); null without one.
     Q_PROPERTY(QRectF screenCaptureBounds READ screenCaptureBounds NOTIFY currentChanged)
+    Q_PROPERTY(bool hasVideo READ hasVideo NOTIFY currentChanged)
+    /// The video's placement in page fractions (see PageRect); null without one.
+    Q_PROPERTY(QRectF videoBounds READ videoBounds NOTIFY currentChanged)
 
 public:
     explicit SlideNavigator(Presentation* presentation, QObject* parent = nullptr);
@@ -44,6 +47,8 @@ public:
     bool hasScreenCapture() const;
     QString screenCaptureDescription() const;
     QRectF screenCaptureBounds() const;
+    bool hasVideo() const;
+    QRectF videoBounds() const;
 
 public slots:
     void setCurrentIndex(int index);

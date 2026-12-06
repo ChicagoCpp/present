@@ -44,6 +44,7 @@ int main(int argc, char* argv[])
 {
 	QApplication app(argc, argv);
 	QApplication::setApplicationName(QStringLiteral("present"));
+	QApplication::setOrganizationName(QStringLiteral("ChicagoCpp")); // QSettings location
 	QApplication::setApplicationVersion(QStringLiteral(PRESENT_VERSION));
 
 	present::core::Presentation deck;
