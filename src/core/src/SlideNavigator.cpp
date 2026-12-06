@@ -21,6 +21,10 @@ SlideNavigator::SlideNavigator(Presentation* presentation, QObject* parent)
             [this](const QModelIndex& topLeft, const QModelIndex& bottomRight) {
                 onDataChanged(topLeft.row(), bottomRight.row());
             });
+    connect(presentation, &Presentation::templatesChanged, this, &SlideNavigator::lookChanged);
+    // The look's placeholders show the slide and step.
+    connect(this, &SlideNavigator::currentChanged, this, &SlideNavigator::lookChanged);
+    connect(this, &SlideNavigator::stepChanged, this, &SlideNavigator::lookChanged);
 }
 
 Presentation* SlideNavigator::presentation() const {
@@ -45,6 +49,10 @@ Slide SlideNavigator::currentSlide() const {
 
 QString SlideNavigator::title() const {
     return currentSlide().title;
+}
+
+QString SlideNavigator::subtitle() const {
+    return currentSlide().subtitle;
 }
 
 QString SlideNavigator::body() const {
@@ -101,6 +109,17 @@ int SlideNavigator::stepCount() const {
 int SlideNavigator::step() const {
     const std::vector<int> steps = currentSlide().steps();
     return m_stepIndex > 0 && m_stepIndex <= int(steps.size()) ? steps[size_t(m_stepIndex - 1)] : 0;
+}
+
+QVariantMap SlideNavigator::look() const {
+    const Slide slide = currentSlide();
+    const SlideTemplate fallback;
+    const SlideTemplate& slideTemplate = m_presentation ? m_presentation->templateFor(slide) : fallback;
+    return toVariant(slideTemplate, {.slide = m_index + 1,
+                                     .count = count(),
+                                     .title = slide.title,
+                                     .stepIndex = m_stepIndex,
+                                     .stepCount = stepCount()});
 }
 
 int SlideNavigator::stepCountOf(int index) const {

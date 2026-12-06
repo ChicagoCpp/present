@@ -12,11 +12,13 @@ qt_add_library(present_core STATIC
     include/present/core/SyntaxHighlighter.h
     include/present/core/Presentation.h
     include/present/core/SlideNavigator.h
+    include/present/core/SlideTemplate.h
     src/CodeLayout.cpp
     src/LineRange.cpp
     src/Presentation.cpp
     src/ScreenCapture.cpp
     src/SlideNavigator.cpp
+    src/SlideTemplate.cpp
     src/SourceCode.cpp
     src/SpeakerNotes.cpp
     src/SyntaxHighlighter.cpp

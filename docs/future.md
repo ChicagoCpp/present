@@ -91,6 +91,23 @@ handles nesting properly. It could fill the same `highlight()` interface, with
 its token styles mapped to `TokenKind`. *Deferred:* another dependency to
 build on every platform; ours covers the languages in our talks.
 
+### Slide templates: what's next
+Templates (`core/SlideTemplate.h`) are defined in C++ for now. Next steps:
+- **Saved with the deck**, in the deck file format, once there is one.
+- **An editor** for templates: pick fonts and colours, drag boxes and
+  decorations on a template "master" page.
+- **Based on another template**: name a parent and override only what
+  differs. Today a variant is a copy changed in C++ (see "code" in main.cpp).
+- **Per-slide overrides**: e.g. hide the footer or a decoration on one slide
+  without a template of its own.
+- **Default element placement**: where a new capture, video or code listing
+  goes, per template, instead of each element's built-in default.
+- **More body layouts**: two columns, bullets with their own style, quotes.
+- **Code listing style per template** (see "Deck styles" below), so a dark
+  template gets a dark code theme.
+- **Remote viewers**: audience browsers draw title and body without the
+  template; the template (or a picture of the slide) needs sending too.
+
 ### Deck styles
 The look of code listings is in one QML singleton, `CodeStyle.qml` (colours,
 dimming, animation), and token colours in `code::CodeTheme`. Qt Style Sheets

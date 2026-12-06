@@ -1,13 +1,18 @@
 #pragma once
 
 #include "present/core/Slide.h"
+#include "present/core/SlideTemplate.h"
 
 #include <QAbstractListModel>
 #include <QList>
+#include <QStringList>
+
+#include <map>
 
 namespace present::core {
 
-/// The document: an ordered list of slides.
+/// The document: an ordered list of slides, and the templates they use (a
+/// dictionary from key to SlideTemplate; see SlideTemplate.h).
 ///
 /// It is a Qt item model so that Widgets views (the slide list) and QML can
 /// both observe it and update automatically when it changes.
@@ -44,11 +49,28 @@ public:
     bool removeSlide(int row);
     bool setSlide(int row, Slide newSlide);
 
+    /// The deck's templates by key. A new deck has one, "default", with the
+    /// built-in look.
+    const std::map<QString, SlideTemplate>& templates() const;
+    QStringList templateKeys() const;
+    /// Adds a template, or replaces the one with this key.
+    void setTemplate(const QString& key, SlideTemplate slideTemplate);
+    bool removeTemplate(const QString& key);
+    /// The template for slides that don't name one, or name one the deck doesn't have.
+    QString defaultTemplateKey() const;
+    void setDefaultTemplateKey(const QString& key);
+    /// The template slide uses: its own, else the default, else the built-in look.
+    const SlideTemplate& templateFor(const Slide& slide) const;
+
 signals:
     void countChanged();
+    /// A template was added, changed or removed, or the default changed.
+    void templatesChanged();
 
 private:
     QList<Slide> m_slides;
+    std::map<QString, SlideTemplate> m_templates;
+    QString m_defaultTemplateKey;
 };
 
 } // namespace present::core

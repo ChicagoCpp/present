@@ -5,6 +5,7 @@
 #include <QObject>
 #include <QPointer>
 #include <QVariantList>
+#include <QVariantMap>
 
 namespace present::core {
 
@@ -20,6 +21,7 @@ class SlideNavigator : public QObject {
     Q_PROPERTY(int currentIndex READ currentIndex WRITE setCurrentIndex NOTIFY currentChanged)
     Q_PROPERTY(int count READ count NOTIFY currentChanged)
     Q_PROPERTY(QString title READ title NOTIFY currentChanged)
+    Q_PROPERTY(QString subtitle READ subtitle NOTIFY currentChanged)
     Q_PROPERTY(QString body READ body NOTIFY currentChanged)
     Q_PROPERTY(QString notes READ notes NOTIFY currentChanged)
     Q_PROPERTY(bool hasScreenCapture READ hasScreenCapture NOTIFY currentChanged)
@@ -38,6 +40,9 @@ class SlideNavigator : public QObject {
     Q_PROPERTY(int stepCount READ stepCount NOTIFY stepChanged)
     /// The step number in effect (the author's numbering); 0 before the first step.
     Q_PROPERTY(int step READ step NOTIFY stepChanged)
+    /// The current slide's template, ready to draw: see toVariant() in
+    /// SlideTemplate.h. Placeholders are filled in for this slide and step.
+    Q_PROPERTY(QVariantMap look READ look NOTIFY lookChanged)
 
 public:
     explicit SlideNavigator(Presentation* presentation, QObject* parent = nullptr);
@@ -52,6 +57,7 @@ public:
     /// The current slide, or an empty Slide when there is none.
     Slide currentSlide() const;
     QString title() const;
+    QString subtitle() const;
     QString body() const;
     QString notes() const;
     bool hasScreenCapture() const;
@@ -64,6 +70,7 @@ public:
     int stepIndex() const;
     int stepCount() const;
     int step() const;
+    QVariantMap look() const;
 
 public slots:
     /// Shows slide `index` from its start (step 0). Staying on the same slide
@@ -88,6 +95,9 @@ signals:
     /// Emitted when the presenter moves: to another slide or another step.
     /// Unlike currentChanged, not emitted when the slide is merely edited.
     void navigated();
+    /// The current slide's look may have changed: another slide or step, an
+    /// edit, or a template change.
+    void lookChanged();
 
 private:
     void goTo(int index, int stepIndex);

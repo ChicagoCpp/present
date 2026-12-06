@@ -3,6 +3,7 @@
 #include "present/core/ScreenCapture.h"
 #include "present/code/CodeListingModel.h"
 #include "present/core/Slide.h"
+#include "present/core/SlideTemplate.h"
 
 #include <QApplication>
 #include <QUrl>
@@ -10,11 +11,94 @@
 
 namespace
 {
+	/// The demo deck's look: "title" for the opening slide, "content" (the
+	/// default) for most, and "code", a variant of "content" for code walkthroughs.
+	void addTemplates(present::core::Presentation& deck)
+	{
+		using namespace present::core;
+		QUrl const mark = QUrl::fromLocalFile(QStringLiteral(PRESENT_SOURCE_DIR "/assets/holiday_title.png"));
+		QString const ink = QStringLiteral("#0f172a");
+		QString const accent = QStringLiteral("#2563eb");
+
+		SlideTemplate content;
+		content.displayName = QStringLiteral("Content");
+		content.background = {.color = QStringLiteral("#ffffff"), .gradientTo = QStringLiteral("#eef2f7")};
+		content.title.style.color = ink;
+		content.title.bounds = {.x = 0.0625, .y = 0.06, .width = 0.8, .height = 0.18};
+		content.body.style.color = QStringLiteral("#334155");
+		content.decorations = {
+			// An accent bar down the left edge, and a short rule under the title.
+			Shape{.bounds = {.x = 0.0, .y = 0.0, .width = 0.008, .height = 1.0}, .fill = accent},
+			Shape{
+				.kind = Shape::Kind::Line,
+				.bounds = {.x = 0.0625, .y = 0.27, .width = 0.12, .height = 0.0},
+				.stroke = accent,
+				.strokeWidth = 6.0},
+			// A hairline above the footer.
+			Shape{
+				.kind = Shape::Kind::Line,
+				.bounds = {.x = 0.025, .y = 0.915, .width = 0.95, .height = 0.0},
+				.stroke = QStringLiteral("#cbd5e1"),
+				.strokeWidth = 2.0},
+			Picture{.location = mark, .bounds = {.x = 0.905, .y = 0.06, .width = 0.06, .height = 0.1067}},
+		};
+		content.footer.left = QStringLiteral("Presenter's Present");
+		content.footer.style.color = QStringLiteral("#64748b");
+		deck.setTemplate(QStringLiteral("content"), content);
+
+		// Code slides: the same look with a smaller title, leaving room for code.
+		SlideTemplate code = content;
+		code.displayName = QStringLiteral("Code");
+		code.title.style.size = 80.0;
+		code.title.bounds = {.x = 0.0625, .y = 0.05, .width = 0.8, .height = 0.13};
+		std::get<Shape>(code.decorations[1]).bounds.y = 0.2;
+		deck.setTemplate(QStringLiteral("code"), code);
+
+		// The opening slide: dark, centred, no footer.
+		SlideTemplate title;
+		title.displayName = QStringLiteral("Title");
+		title.background = {.color = ink, .gradientTo = QStringLiteral("#1e3a8a")};
+		title.title = {
+			.bounds = {.x = 0.1, .y = 0.1, .width = 0.8, .height = 0.22},
+			.style = {.size = 130.0, .color = QStringLiteral("#ffffff"), .bold = true,
+					  .align = HAlign::Center, .verticalAlign = VAlign::Bottom}};
+		title.subtitle = {
+			.bounds = {.x = 0.1, .y = 0.3, .width = 0.8, .height = 0.14},
+			.style = {.size = 52.0, .color = QStringLiteral("#8190d4"), .align = HAlign::Center}};
+		title.decorations = {
+			// Shape{
+			// 	.kind = Shape::Kind::Ellipse,
+			// 	.bounds = {.x = 0.72, .y = -0.25, .width = 0.5, .height = 0.8889},
+			// 	.fill = QStringLiteral("#1d4ed8"),
+			// 	.opacity = 0.35},
+			// Shape{
+			// 	.kind = Shape::Kind::Ellipse,
+			// 	.bounds = {.x = -0.12, .y = 0.6, .width = 0.35, .height = 0.6222},
+			// 	.fill = QStringLiteral("#38bdf8"),
+			// 	.opacity = 0.15},
+			// Shape{
+			// 	.kind = Shape::Kind::Line,
+			// 	.bounds = {.x = 0.42, .y = 0.55, .width = 0.16, .height = 0.0},
+			// 	.stroke = QStringLiteral("#38bdf8"),
+			// 	.strokeWidth = 6.0},
+			Picture{.location = mark, .bounds = {.x = 0, .y = 0, .width = 1, .height = 1}},
+			Label{
+				.text = QStringLiteral("{date}"),
+				.bounds = {.x = 0.1, .y = 0.86, .width = 0.8, .height = 0.05},
+				.style = {.size = 30.0, .color = QStringLiteral("#94a3b8"), .align = HAlign::Center}},
+		};
+		title.footer.visible = false;
+		deck.setTemplate(QStringLiteral("title"), title);
+
+		deck.setDefaultTemplateKey(QStringLiteral("content"));
+	}
+
 	void addRobsPresentation(present::core::Presentation& deck)
 	{
 		// Title
 		deck.appendSlide(
 			{
+				.templateKey = QStringLiteral("title"),
 				.title = QStringLiteral("Presenter's Present"),
 				.subtitle = QStringLiteral("Presently Presenting Presentation Program, present, In C++"),
 			 	.notes = QStringLiteral("")
@@ -29,11 +113,20 @@ namespace
 		deck.appendSlide(
 			{
 				.entranceTransition = {},
+				.title = QStringLiteral("Slideshows Suck"),
+				.subtitle = QStringLiteral(""),
+			 	.body = QStringLiteral("Traditional slide shows are cumbersome to create and lack quality technical integrations"),
+			 	.notes = QStringLiteral("Demonstrating a screen capture widget for embedding other programs or just regions of them"),
+			}
+		);
+		deck.appendSlide(
+			{
+				.entranceTransition = {},
 				.title = QStringLiteral("Screen Capture"),
 				.subtitle = QStringLiteral(""),
 			 	.body = QStringLiteral(""),
 			 	.notes = QStringLiteral("Demonstrating a screen capture widget for embedding other programs or just regions of them"),
-				.screenCapture = present::core::ScreenCapture{ .bounds={.1,.1,.8,.8}}
+				.screenCapture = present::core::ScreenCapture{ .bounds={.0625,.3,.875,.6}}
 			}
 		);
 		deck.appendSlide(
@@ -43,7 +136,8 @@ namespace
 				.video = present::core::Video{
 					.location = QUrl::fromLocalFile(
 						QStringLiteral(PRESENT_ASSETS_DIR "/AI-Accelerated Model-Driven Development.mp4")),
-					.bounds = {.x = 0.1, .y = 0.1, .width = 0.8, .height = 0.8},
+					// Under the title, above the footer, 16:9.
+					.bounds = {.x = 0.18, .y = 0.28, .width = 0.64, .height = 0.62},
 				}
 			}
 		);
@@ -51,6 +145,7 @@ namespace
 		// usage.cpp (2), then Steps.h again (3) before moving to the next slide.
 		deck.appendSlide(
 			{
+				.templateKey = QStringLiteral("code"),
 				.title = QStringLiteral("Code Walkthrough"),
 				.notes = QStringLiteral(
 					"Next/previous step through the highlights before changing slides. "
@@ -62,7 +157,7 @@ namespace
 					present::core::SourceCode{
 						.location = QUrl::fromLocalFile(
 							QStringLiteral(PRESENT_SOURCE_DIR "/src/core/include/present/core/Steps.h")),
-						.bounds = {.x = 0.03, .y = 0.24, .width = 0.55, .height = 0.72},
+						.bounds = {.x = 0.03, .y = 0.24, .width = 0.55, .height = 0.66},
 						.highlights = present::core::highlights(u"1: 23-24 | 3: 27-34"),
 						.hidden = present::core::lines(u"1-17"),
 					},
@@ -105,6 +200,7 @@ int main(int argc, char* argv[])
 	qmlRegisterType<present::code::CodeListingModel>("Present.Code", 1, 0, "CodeListingModel");
 
 	present::core::Presentation deck;
+	addTemplates(deck);
 	addRobsPresentation(deck);
 
 	present::app::MainWindow window(&deck);

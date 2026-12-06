@@ -3,10 +3,15 @@ import QtQuick
 // Renders the navigator's current slide on a 16:9 "page" that is scaled to fit
 // (letterboxed on displays of other shapes), so layout is identical everywhere.
 //
+// The slide's template (navigator.look; see present::core::SlideTemplate)
+// decides how it looks: background, decorations behind the content, the
+// title, subtitle and body boxes, the content elements (capture, video,
+// code), decorations over them, and the footer, drawn in that order.
+//
 // Positions and sizes are fractions of the page, the same units the slide
 // model uses (present::core::PageRect): x = 0.5 is the page's horizontal
-// middle. The page is drawn at 1920x1080 and scaled, so font sizes below are
-// in those page pixels and scale with everything else.
+// middle. The page is drawn at 1920x1080 and scaled, so sizes are in those
+// page pixels and scale with everything else.
 Rectangle {
     id: root
 
@@ -21,16 +26,20 @@ Rectangle {
     // The system's fixed-width font family, set from C++.
     property string monospaceFamily: "monospace"
 
+    readonly property var look: navigator ? navigator.look : ({})
+    readonly property string fontFamily: look.fontFamily || ""
+
     readonly property bool showsCapture: navigator !== null && navigator.hasScreenCapture
     readonly property bool showsVideo: navigator !== null && navigator.hasVideo
     // Left edge (page fraction) of the leftmost element beside the body text; 1 = none.
     readonly property real elementsLeft: Math.min(showsCapture ? captureView.bounds.x : 1,
                                                   showsVideo ? videoView.bounds.x : 1)
-
-    // Page margins and the gap between body text and a live capture, in page fractions.
-    readonly property real marginX: 0.0625
-    readonly property real marginY: 0.1111
+    // The gap between body text and an element beside it, in page fractions.
     readonly property real captureGap: 0.035
+
+    function boundsOf(box) {
+        return box && box.bounds ? box.bounds : Qt.rect(0, 0, 0, 0)
+    }
 
     color: "#202124"
 
@@ -40,38 +49,78 @@ Rectangle {
         height: 1080
         anchors.centerIn: parent
         scale: Math.min(root.width / width, root.height / height)
-        color: "white"
+        clip: true
 
-        Column {
+        readonly property var background: root.look.background || ({})
+        color: background.color || "white"
+        gradient: background.gradientTo ? pageGradient : null
+
+        Gradient {
+            id: pageGradient
+            orientation: page.background.gradientHorizontal ? Gradient.Horizontal : Gradient.Vertical
+            GradientStop { position: 0; color: page.background.color || "white" }
+            GradientStop { position: 1; color: page.background.gradientTo || "white" }
+        }
+
+        Image {
             anchors.fill: parent
-            anchors.leftMargin: root.marginX * page.width
-            anchors.rightMargin: root.marginX * page.width
-            anchors.topMargin: root.marginY * page.height
-            anchors.bottomMargin: root.marginY * page.height
-            spacing: 0.0556 * page.height
+            visible: !!page.background.image
+            source: page.background.image || ""
+            opacity: page.background.imageOpacity === undefined ? 1 : page.background.imageOpacity
+            fillMode: page.background.imageFit === "stretch" ? Image.Stretch
+                    : page.background.imageFit === "contain" ? Image.PreserveAspectFit
+                    : page.background.imageFit === "tile" ? Image.Tile : Image.PreserveAspectCrop
+            asynchronous: true
+        }
 
-            Text {
-                width: parent.width
-                text: root.navigator ? root.navigator.title : ""
-                font.pixelSize: 110
-                font.bold: true
-                color: "#1a1a1a"
-                wrapMode: Text.Wrap
-                textFormat: Text.PlainText
-            }
-            Text {
-                // Beside a live capture or video, stop just short of its left edge.
-                width: root.elementsLeft < 1
-                       ? Math.max(0, (root.elementsLeft - root.captureGap - root.marginX) * page.width)
-                       : parent.width
-                text: root.navigator ? root.navigator.body : ""
-                font.pixelSize: 56
-                color: "#333333"
-                wrapMode: Text.Wrap
-                textFormat: Text.PlainText
+        // ---- decorations behind the content ----------------------------------
+        Repeater {
+            model: root.look.decorations || []
+            delegate: Decoration {
+                required property var modelData
+                decoration: modelData
+                pageWidth: page.width
+                pageHeight: page.height
+                fallbackFamily: root.fontFamily
             }
         }
 
+        // ---- the slide's text -------------------------------------------------
+        SlideText {
+            readonly property rect box: root.boundsOf(root.look.title)
+            visible: !!root.look.title && root.look.title.visible && text.length > 0
+            x: box.x * page.width
+            y: box.y * page.height
+            width: box.width * page.width
+            height: box.height * page.height
+            textStyle: root.look.title ? root.look.title.style : ({})
+            text: root.navigator ? root.navigator.title : ""
+        }
+        SlideText {
+            readonly property rect box: root.boundsOf(root.look.subtitle)
+            visible: !!root.look.subtitle && root.look.subtitle.visible && text.length > 0
+            x: box.x * page.width
+            y: box.y * page.height
+            width: box.width * page.width
+            height: box.height * page.height
+            textStyle: root.look.subtitle ? root.look.subtitle.style : ({})
+            text: root.navigator ? root.navigator.subtitle : ""
+        }
+        SlideText {
+            readonly property rect box: root.boundsOf(root.look.body)
+            visible: !!root.look.body && root.look.body.visible && text.length > 0
+            x: box.x * page.width
+            y: box.y * page.height
+            // Beside a live capture or video, stop just short of its left edge.
+            width: (root.elementsLeft > box.x
+                    ? Math.max(0, Math.min(box.width, root.elementsLeft - root.captureGap - box.x))
+                    : box.width) * page.width
+            height: box.height * page.height
+            textStyle: root.look.body ? root.look.body.style : ({})
+            text: root.navigator ? root.navigator.body : ""
+        }
+
+        // ---- the slide's elements --------------------------------------------
         LiveCapture {
             id: captureView
             // Placement from the slide, in page fractions.
@@ -115,19 +164,39 @@ Rectangle {
             }
         }
 
-        Text {
-            anchors.right: parent.right
-            anchors.bottom: parent.bottom
-            anchors.rightMargin: 0.025 * page.width
-            anchors.bottomMargin: 0.0444 * page.height
-            font.pixelSize: 32
-            color: "#888888"
-            // "3 / 12", and on a slide with steps, which step: "3 / 12 · 2/4".
-            text: root.navigator && root.navigator.count > 0
-                  ? (root.navigator.currentIndex + 1) + " / " + root.navigator.count
-                    + (root.navigator.stepCount > 0
-                       ? "  ·  " + root.navigator.stepIndex + "/" + root.navigator.stepCount : "")
-                  : ""
+        // ---- decorations over the content --------------------------------------
+        Repeater {
+            model: root.look.overlays || []
+            delegate: Decoration {
+                required property var modelData
+                decoration: modelData
+                pageWidth: page.width
+                pageHeight: page.height
+                fallbackFamily: root.fontFamily
+            }
+        }
+
+        // ---- footer ------------------------------------------------------------
+        Item {
+            id: footer
+            readonly property var info: root.look.footer || ({})
+            readonly property rect box: root.boundsOf(info)
+            visible: !!info.visible
+            x: box.x * page.width
+            y: box.y * page.height
+            width: box.width * page.width
+            height: box.height * page.height
+
+            Repeater {
+                model: ["left", "center", "right"]
+                delegate: SlideText {
+                    required property string modelData
+                    anchors.fill: parent
+                    text: footer.info[modelData] || ""
+                    textStyle: Object.assign({}, footer.info.style || {}, { align: modelData })
+                    wrapMode: Text.NoWrap
+                }
+            }
         }
     }
 }

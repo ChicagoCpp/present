@@ -6,6 +6,7 @@
 #include <optional>
 
 class QAction;
+class QComboBox;
 class QDockWidget;
 class QLabel;
 class QLineEdit;
@@ -62,6 +63,8 @@ namespace present::app
 
 		void syncEditorsFromCurrentSlide();
 		void commitEditorsToCurrentSlide();
+		/// Refills the template picker from the deck's templates.
+		void refreshTemplateList();
 		/// Marks the current step's part of the speaker notes (see
 		/// core/SpeakerNotes.h), scrolls it into view if scroll (on navigation,
 		/// not while typing), and shows the slide and step in the title.
@@ -93,6 +96,7 @@ namespace present::app
 		QQuickWidget* m_canvas = nullptr;
 		QListView* m_slideList = nullptr;
 		QLineEdit* m_titleEdit = nullptr;
+		QComboBox* m_templateCombo = nullptr;
 		QPlainTextEdit* m_bodyEdit = nullptr;
 		QPlainTextEdit* m_notesEdit = nullptr;
 		QDockWidget* m_notesDock = nullptr;

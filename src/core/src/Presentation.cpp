@@ -5,7 +5,9 @@
 namespace present::core {
 
 Presentation::Presentation(QObject* parent)
-    : QAbstractListModel(parent) {}
+    : QAbstractListModel(parent)
+    , m_templates{{QStringLiteral("default"), SlideTemplate{}}}
+    , m_defaultTemplateKey(QStringLiteral("default")) {}
 
 int Presentation::rowCount(const QModelIndex& parent) const {
     // List models have no children: only the invisible root has rows.
@@ -113,6 +115,56 @@ bool Presentation::setSlide(int row, Slide newSlide) {
     const QModelIndex mi = this->index(row);
     emit dataChanged(mi, mi);
     return true;
+}
+
+const std::map<QString, SlideTemplate>& Presentation::templates() const {
+    return m_templates;
+}
+
+QStringList Presentation::templateKeys() const {
+    QStringList keys;
+    for (const auto& entry : m_templates) {
+        keys << entry.first;
+    }
+    return keys;
+}
+
+void Presentation::setTemplate(const QString& key, SlideTemplate slideTemplate) {
+    auto it = m_templates.find(key);
+    if (it != m_templates.end() && it->second == slideTemplate) {
+        return;
+    }
+    m_templates[key] = std::move(slideTemplate);
+    emit templatesChanged();
+}
+
+bool Presentation::removeTemplate(const QString& key) {
+    if (m_templates.erase(key) == 0) {
+        return false;
+    }
+    emit templatesChanged();
+    return true;
+}
+
+QString Presentation::defaultTemplateKey() const {
+    return m_defaultTemplateKey;
+}
+
+void Presentation::setDefaultTemplateKey(const QString& key) {
+    if (key != m_defaultTemplateKey) {
+        m_defaultTemplateKey = key;
+        emit templatesChanged();
+    }
+}
+
+const SlideTemplate& Presentation::templateFor(const Slide& slide) const {
+    static const SlideTemplate builtIn;
+    for (const QString& key : {slide.templateKey, m_defaultTemplateKey}) {
+        if (auto it = m_templates.find(key); it != m_templates.end()) {
+            return it->second;
+        }
+    }
+    return builtIn;
 }
 
 } // namespace present::core

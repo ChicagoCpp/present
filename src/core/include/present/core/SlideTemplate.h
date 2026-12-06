@@ -1,0 +1,210 @@
+#pragma once
+
+#include "present/core/PageRect.h"
+
+#include <QDate>
+#include <QString>
+#include <QUrl>
+#include <QVariantMap>
+
+#include <variant>
+#include <vector>
+
+// Slide templates: the look of a slide, kept apart from its content. A deck
+// holds a dictionary of templates (Presentation::templates()), and each slide
+// names the one it uses (Slide::templateKey). A template sets
+//
+//   - fonts, colours and placement of the title, subtitle and body,
+//   - the background: a colour, a gradient and/or an image,
+//   - decorations drawn on every slide that uses it: shapes, pictures and
+//     text, behind the content or over it,
+//   - the footer: on or off, and what it says.
+//
+// Sizes are in page pixels (the page is 1920x1080, scaled to the screen) and
+// placement in page fractions (PageRect). Colours are strings as QML reads
+// them: "#1a1a1a", "#801a1a1a" (with alpha), "white", "transparent".
+//
+// Text in footers and text decorations can use placeholders, filled in for
+// each slide (see expandPlaceholders()):
+//   {slide} {count} {title} {date} {step} {stepCount}
+//   {steps}: "  ·  2/4" on a slide with steps, and nothing otherwise
+
+namespace present::core
+{
+	enum class HAlign
+	{
+		Left,
+		Center,
+		Right,
+	};
+
+	enum class VAlign
+	{
+		Top,
+		Center,
+		Bottom,
+	};
+
+	/// How an image fills the box it's given.
+	enum class ImageFit
+	{
+		Stretch, ///< to the box's shape
+		Contain, ///< all of it, letterboxed
+		Cover,	 ///< all of the box, cropped
+		Tile,	 ///< repeated at its own size
+	};
+
+	/// The look of some text.
+	struct TextStyle
+	{
+		/// Empty: the template's fontFamily.
+		QString fontFamily;
+		/// The largest size, in page pixels. Text that doesn't fit its box
+		/// shrinks, down to minimumScale of this.
+		double size = 56.0;
+		double minimumScale = 0.4;
+		QString color = QStringLiteral("#333333");
+		bool bold = false;
+		bool italic = false;
+		bool uppercase = false;
+		HAlign align = HAlign::Left;
+		VAlign verticalAlign = VAlign::Top;
+		double lineHeight = 1.0;	///< multiple of the font's own
+		double letterSpacing = 0.0; ///< page pixels
+
+		friend bool operator==(TextStyle const&, TextStyle const&) = default;
+	};
+
+	/// Where a slide's text goes and how it looks.
+	struct TextBox
+	{
+		PageRect bounds;
+		TextStyle style;
+		bool visible = true;
+
+		friend bool operator==(TextBox const&, TextBox const&) = default;
+	};
+
+	struct Background
+	{
+		QString color = QStringLiteral("white");
+		/// A second colour for a gradient from `color`; empty for a plain colour.
+		QString gradientTo;
+		bool gradientHorizontal = false; ///< left to right, else top to bottom
+		/// An image over the colour, filling the page.
+		QUrl image;
+		ImageFit imageFit = ImageFit::Cover;
+		double imageOpacity = 1.0;
+
+		friend bool operator==(Background const&, Background const&) = default;
+	};
+
+	/// A shape decoration.
+	struct Shape
+	{
+		enum class Kind
+		{
+			Rectangle,
+			Ellipse,
+			Line, ///< from (x, y) to (x + width, y + height) of its bounds
+		};
+		Kind kind = Kind::Rectangle;
+		PageRect bounds;
+		QString fill = QStringLiteral("#d0d7de"); ///< unused for lines
+		QString stroke;							  ///< empty: no outline
+		double strokeWidth = 0.0;				  ///< page pixels; a line's thickness
+		double cornerRadius = 0.0;				  ///< page pixels, rectangles only
+		double opacity = 1.0;
+		double rotation = 0.0; ///< degrees clockwise about the centre
+
+		friend bool operator==(Shape const&, Shape const&) = default;
+	};
+
+	/// An image decoration: a logo, a watermark, ...
+	struct Picture
+	{
+		QUrl location;
+		PageRect bounds;
+		ImageFit fit = ImageFit::Contain;
+		double opacity = 1.0;
+		double rotation = 0.0;
+
+		friend bool operator==(Picture const&, Picture const&) = default;
+	};
+
+	/// A text decoration; may use placeholders.
+	struct Label
+	{
+		QString text;
+		PageRect bounds;
+		TextStyle style;
+		double opacity = 1.0;
+		double rotation = 0.0;
+
+		friend bool operator==(Label const&, Label const&) = default;
+	};
+
+	using Decoration = std::variant<Shape, Picture, Label>;
+
+	/// A band of text along the bottom of the page, in three parts; each may use
+	/// placeholders.
+	struct Footer
+	{
+		bool visible = true;
+		PageRect bounds{.x = 0.025, .y = 0.92, .width = 0.95, .height = 0.05};
+		QString left;
+		QString center;
+		QString right = QStringLiteral("{slide} / {count}{steps}");
+		TextStyle style{.size = 32.0, .color = QStringLiteral("#888888"), .verticalAlign = VAlign::Center};
+
+		friend bool operator==(Footer const&, Footer const&) = default;
+	};
+
+	/// The look of a slide; see the top of this file.
+	struct SlideTemplate
+	{
+		/// For the editor's template list; empty shows the template's key.
+		QString displayName;
+		/// The font for all text that doesn't name one; empty: the system's.
+		QString fontFamily;
+		Background background;
+		TextBox title{
+			.bounds = {.x = 0.0625, .y = 0.08, .width = 0.875, .height = 0.18},
+			.style = {.size = 110.0, .color = QStringLiteral("#1a1a1a"), .bold = true, .verticalAlign = VAlign::Bottom},
+		};
+		TextBox subtitle{
+			.bounds = {.x = 0.0625, .y = 0.27, .width = 0.875, .height = 0.08},
+			.style = {.size = 56.0, .color = QStringLiteral("#555555")},
+		};
+		TextBox body{
+			.bounds = {.x = 0.0625, .y = 0.33, .width = 0.875, .height = 0.56},
+			.style = {.size = 56.0, .color = QStringLiteral("#333333"), .lineHeight = 1.15},
+		};
+		/// Drawn behind the slide's content, in order.
+		std::vector<Decoration> decorations;
+		/// Drawn over the slide's content, in order (e.g. a watermark).
+		std::vector<Decoration> overlays;
+		Footer footer;
+
+		friend bool operator==(SlideTemplate const&, SlideTemplate const&) = default;
+	};
+
+	/// What placeholders stand for on one slide.
+	struct PlaceholderValues
+	{
+		int slide = 0; ///< from 1
+		int count = 0;
+		QString title;
+		int stepIndex = 0;
+		int stepCount = 0;
+		QDate date = QDate::currentDate();
+	};
+
+	/// `text` with its placeholders ({slide}, ...) filled in. Unknown ones stay.
+	QString expandPlaceholders(QString text, PlaceholderValues const& values);
+
+	/// The template as nested maps and lists for QML: enums as strings ("left",
+	/// "cover", "ellipse", ...), URLs as strings, each decoration with a "kind",
+	/// empty font families replaced by the template's, and placeholders filled.
+	QVariantMap toVariant(SlideTemplate const& slideTemplate, PlaceholderValues const& values);
+} // namespace present::core

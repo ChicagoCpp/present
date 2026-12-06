@@ -66,6 +66,9 @@ namespace present::core {
     /// One slide's content. Deliberately a plain value type: easy to copy, compare and test.
     struct Slide {
         Transition entranceTransition{};
+        /// The key of the deck's template this slide uses (Presentation::templates());
+        /// empty, or a key the deck doesn't have: the deck's default template.
+        QString templateKey{};
         QString title{};
         QString subtitle{};
         QString body{};

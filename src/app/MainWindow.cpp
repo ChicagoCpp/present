@@ -15,6 +15,7 @@
 
 #include <QAction>
 #include <QApplication>
+#include <QComboBox>
 #include <QDockWidget>
 #include <QFileDialog>
 #include <QFontDatabase>
@@ -131,8 +132,11 @@ namespace present::app
 		// Slide properties.
 		m_titleEdit = new QLineEdit;
 		m_bodyEdit = new QPlainTextEdit;
+		m_templateCombo = new QComboBox;
+		m_templateCombo->setToolTip(tr("The look of this slide: one of the deck's templates"));
 		auto* form = new QWidget;
 		auto* layout = new QFormLayout(form);
+		layout->addRow(tr("Template"), m_templateCombo);
 		layout->addRow(tr("Title"), m_titleEdit);
 		layout->addRow(tr("Body"), m_bodyEdit);
 		auto* propsDock = new QDockWidget(tr("Slide"), this);
@@ -159,6 +163,10 @@ namespace present::app
 
 		connect(
 			m_titleEdit, &QLineEdit::textEdited, this, &MainWindow::commitEditorsToCurrentSlide);
+		connect(
+			m_templateCombo, &QComboBox::activated, this, &MainWindow::commitEditorsToCurrentSlide);
+		connect(m_presentation, &core::Presentation::templatesChanged, this, &MainWindow::refreshTemplateList);
+		refreshTemplateList();
 		connect(
 			m_bodyEdit, &QPlainTextEdit::textChanged, this,
 			&MainWindow::commitEditorsToCurrentSlide);
@@ -285,7 +293,11 @@ namespace present::app
 		{
 			m_notesEdit->setPlainText(slide.notes);
 		}
+		// A key the deck doesn't have shows as the default, which is what's drawn.
+		int const templateRow = m_templateCombo->findData(slide.templateKey);
+		m_templateCombo->setCurrentIndex(templateRow >= 0 ? templateRow : 0);
 		bool const enabled = m_navigator->hasCurrent();
+		m_templateCombo->setEnabled(enabled);
 		m_titleEdit->setEnabled(enabled);
 		m_bodyEdit->setEnabled(enabled);
 		m_notesEdit->setEnabled(enabled);
@@ -367,7 +379,30 @@ namespace present::app
 		slide.title = m_titleEdit->text();
 		slide.body = m_bodyEdit->toPlainText();
 		slide.notes = m_notesEdit->toPlainText();
+		QString const pickedTemplate = m_templateCombo->currentData().toString();
+		// Leave a key the deck doesn't have (shown as the default) alone unless changed.
+		if (!(pickedTemplate.isEmpty() && m_templateCombo->findData(slide.templateKey) < 0))
+		{
+			slide.templateKey = pickedTemplate;
+		}
 		m_presentation->setSlide(m_navigator->currentIndex(), slide);
+	}
+
+	void MainWindow::refreshTemplateList()
+	{
+		m_syncing = true;
+		m_templateCombo->clear();
+		// Empty data: the slide follows the deck's default template.
+		m_templateCombo->addItem(
+			tr("Deck default (%1)").arg(m_presentation->defaultTemplateKey()), QString());
+		for (auto const& [key, slideTemplate] : m_presentation->templates())
+		{
+			m_templateCombo->addItem(
+				slideTemplate.displayName.isEmpty() ? key : slideTemplate.displayName, key);
+		}
+		int const row = m_templateCombo->findData(m_navigator->currentSlide().templateKey);
+		m_templateCombo->setCurrentIndex(row >= 0 ? row : 0);
+		m_syncing = false;
 	}
 
 	void MainWindow::addSlide()

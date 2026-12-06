@@ -25,6 +25,8 @@ qt_add_qml_module(present
         qml/VideoClip.qml
         qml/CodeView.qml
         qml/CodeStyle.qml
+        qml/SlideText.qml
+        qml/Decoration.qml
 )
 
 target_link_libraries(present PRIVATE
