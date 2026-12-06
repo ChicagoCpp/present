@@ -231,8 +231,30 @@ namespace
 				.entranceTransition = {},
 				.title = QStringLiteral("Slideshows Suck"),
 				.subtitle = QStringLiteral(""),
-			 	.body = QStringLiteral("Traditional slide shows are cumbersome to create and lack quality technical integrations"),
-			 	.notes = QStringLiteral("Demonstrating a screen capture widget for embedding other programs or just regions of them"),
+			 	.notes = QStringLiteral(
+					u"[1] Lot's of manual operations meandering through UIs\n"
+					u"[2] In order to make slides animate, you often need to duplicate an initial slide, modify the second slide, and use a transition between the two. Don't duplicate, reuse!\n"
+					u"[3] After you've duplicated all those slides, you're bound to notice a bug in your code. Now you get to go back through and update the code across all your slides.\n"
+					u"[4] Stories about A/V issues as an organizer:\n"
+					u"Will the presenter's laptop have USB-C?\n"
+					u"Thunderbolt? HDMI? How many? \n"
+					u"Do they have an audio jack for the lapel mic?\n"
+					u"Are they intending to show a video they expect the room and the zoom to hear? (cough, Bill, cough)\n"
+					u"How's that going to work?! Does the room support audio?\n"
+					u"How will their slides get on zoom? How will their audio get on Zoom?\n"
+					u"What will happen if I let online attendees play audio? Who is going to moderate bad actors?\n"
+					u"How many adaptors will I need?\n"
+					u"[5] Lot's of manual operations meandering through UIs\n"),
+				.bullets = {
+					present::core::BulletList{
+						.items = present::core::bullets(
+							u"[fade] Cumbersome to create\n"
+							u"[left] Frequent slide duplication\n"
+							u"[right] Cascading changes upstream\n"
+							u"[bottom] Lack media support\n"
+							u"[type] We can do better!")
+					},
+				},
 			}
 		);
 		// Viewers' comments, slammed onto the slide one per step with a thunk,

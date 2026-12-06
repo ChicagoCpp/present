@@ -394,6 +394,12 @@ The owner's spec for this "source control widget":
   `focusPolicy: Qt.NoFocus`.
 - **Requirement:** the show must always be cancellable. An earlier bug let
   element buttons take keyboard focus.
+- **Requirement:** closing the editor (main window) closes the whole app.
+  The show is a top-level `QQuickView` with no parent, and Qt quits only
+  when the last window closes, so an open show used to keep the app
+  running. `MainWindow::closeEvent` closes the show (which finishes its
+  recording as usual) and calls `QCoreApplication::quit()`. The destructor
+  then deletes the show.
 
 ### Show input recording and replay (`core/InputRecording.h`, `app/InputRecorder`, `app/InputReplayer`)
 - **Asked:** when a slide show starts, capture the presenter's input (mouse

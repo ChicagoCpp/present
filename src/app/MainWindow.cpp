@@ -107,6 +107,20 @@ namespace present::app
 		preferences.setMainWindowGeometry(saveGeometry());
 		preferences.setMainWindowState(saveState());
 		QMainWindow::closeEvent(event);
+		if (!event->isAccepted())
+		{
+			return;
+		}
+		// The editor is the app: closing it ends everything. The show is a
+		// window of its own (no parent), and Qt quits only when the last
+		// window closes, so a show left up would keep present running with
+		// no editor. End it the usual way (which finishes its recording), then
+		// quit; the destructor deletes it.
+		if (m_slideShow)
+		{
+			m_slideShow->close();
+		}
+		QCoreApplication::quit();
 	}
 
 	MainWindow::~MainWindow()
