@@ -124,12 +124,28 @@ def venv_python() -> Path:
     return venv_bin_dir() / ("python.exe" if IS_WINDOWS else "python")
 
 
-def which(tool: str) -> str | None:
-    """Find a tool on PATH, falling back to the project's .venv (where --with-build-tools puts it)."""
-    found = shutil.which(tool)
-    if found:
-        return found
-    return shutil.which(tool, path=str(venv_bin_dir()))
+def vs_bundled_tool(tool: str) -> str | None:
+    """Windows: the CMake/Ninja that Visual Studio's 'C++ CMake tools' component ships.
+    They are not on PATH outside a Developer shell, but VS Code's CMake Tools uses them."""
+    vs = find_vs_installation() if IS_WINDOWS else None
+    if not vs:
+        return None
+    base = Path(vs) / "Common7" / "IDE" / "CommonExtensions" / "Microsoft" / "CMake"
+    exe = base / ("CMake/bin/cmake.exe" if tool == "cmake" else "Ninja/ninja.exe")
+    return str(exe) if exe.exists() else None
+
+
+def find_tool(tool: str) -> tuple[str | None, str | None]:
+    """Return (path, first line of `--version`) for the first copy of `tool` that runs.
+    Tries PATH, then .venv, then (Windows) Visual Studio's bundled copy. A copy that
+    exists but won't run is skipped: e.g. Windows Smart App Control blocks pip's
+    unsigned cmake.exe launcher in .venv while VS's signed cmake.exe is allowed."""
+    candidates = [shutil.which(tool), shutil.which(tool, path=str(venv_bin_dir())), vs_bundled_tool(tool)]
+    for exe in dict.fromkeys(c for c in candidates if c):
+        version = first_line([exe, "--version"])
+        if version:
+            return exe, version
+    return None, None
 
 
 def linux_distro() -> tuple[str, set[str]]:
@@ -227,8 +243,7 @@ def check_python(report: Report) -> None:
 
 
 def check_cmake(report: Report, minimum: str) -> None:
-    exe = which("cmake")
-    version = first_line([exe, "--version"]) if exe else None
+    exe, version = find_tool("cmake")
     if version:
         found = parse_version(version.split()[-1])
         if found >= parse_version(minimum):
@@ -242,8 +257,7 @@ def check_cmake(report: Report, minimum: str) -> None:
 
 
 def check_ninja(report: Report) -> None:
-    exe = which("ninja")
-    version = first_line([exe, "--version"]) if exe else None
+    exe, version = find_tool("ninja")
     if version:
         ok(f"Ninja {version} ({exe})")
         return
@@ -416,10 +430,14 @@ def candidate_qt_prefixes(qt_root: Path, version: str) -> list[tuple[Path, str]]
             out.append((Path(m.group(1)), "local.cmake"))
 
     # 2. The aqtinstall layout: <root>/<version>/<arch dir>/lib/cmake/Qt6
-    version_dir = qt_root / version
-    if version_dir.is_dir():
-        for child in sorted(version_dir.iterdir()):
-            out.append((child, f"{qt_root}"))
+    roots = [qt_root]
+    if IS_WINDOWS:
+        roots.append(Path(r"C:\Qt"))  # the official Qt Online Installer's default
+    for root in roots:
+        version_dir = root / version
+        if version_dir.is_dir():
+            for child in sorted(version_dir.iterdir()):
+                out.append((child, f"{root}"))
 
     # 3. Environment variables developers commonly set.
     for var in ("Qt6_DIR", "QTDIR", "QT_ROOT_DIR"):
@@ -559,7 +577,19 @@ def resolve_qt_version(py: Path, requested: str) -> str:
 
 def install_qt(py: Path, version: str, qt_root: Path, modules: list[str]) -> None:
     host = aqt_host()
-    available = aqt(py, "list-qt", host, "desktop", "--arch", version).split()
+    try:
+        available = aqt(py, "list-qt", host, "desktop", "--arch", version).split()
+    except SystemExit:
+        if IS_WINDOWS and parse_version(version) >= (6, 11):
+            # From 6.11 Qt splits its Windows repository per compiler
+            # (qt6_6121/qt6_6121_msvc2022_64/); aqtinstall <= 3.3.0 predates that.
+            missing(f"aqtinstall cannot yet download Qt {version} for Windows (Qt changed its repository layout)")
+            info("Fixed in aqtinstall's development branch; until a release ships, either:")
+            info("  * use the official Qt Online Installer (https://www.qt.io/download-qt-installer),")
+            info("    select Qt > " + version + " > 'MSVC 2022 64-bit' plus Additional Libraries >")
+            info("    'Qt WebSockets' and 'Qt Multimedia', install to C:\\Qt, then re-run this script; or")
+            info("  * upgrade aqtinstall in .venv to its development branch and re-run with --install.")
+        raise
     arch = next((a for a in AQT_ARCH_PREFERENCE[host] if a in available), None)
     if arch is None:
         raise SystemExit(f"No supported Qt {version} build for host '{host}'. aqt offers: {available}")
@@ -663,7 +693,8 @@ def main() -> int:
         print("    Open this folder in VS Code, pick the 'windows-debug' preset, press F5.")
     else:
         print("    make build && make test && make run-debug")
-    if which("cmake") and not shutil.which("cmake"):
+    cmake_exe, _ = find_tool("cmake")
+    if cmake_exe and Path(cmake_exe).parent == venv_bin_dir():
         print(f"  Note: CMake/Ninja live in {venv_bin_dir()}. The Makefile adds it to PATH;")
         print('  for VS Code set "cmake.cmakePath" in your user settings, or add it to PATH.')
     return 0
