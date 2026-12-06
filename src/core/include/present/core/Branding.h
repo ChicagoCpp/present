@@ -29,6 +29,11 @@ namespace present::core
 		QUrl logo;
 		/// In the order shown.
 		std::vector<Sponsor> sponsors;
+		/// A standing note for attendees, e.g. "Ask questions in Discord:
+		/// https://discord.gg/...": the {notice} placeholder. Kept with the
+		/// deck, like the logo, so it's set once per event and every template
+		/// that shows {notice} (usually in its footer) picks it up.
+		QString notice;
 
 		friend bool operator==(Branding const&, Branding const&) = default;
 	};

@@ -131,7 +131,8 @@ QVariantMap SlideNavigator::look() const {
                       .stepIndex = m_stepIndex,
                       .stepCount = stepCount(),
                       .presenter = branding.presenter,
-                      .chapter = chapter ? chapter->title : QString()},
+                      .chapter = chapter ? chapter->title : QString(),
+                      .notice = branding.notice},
                      branding);
 }
 

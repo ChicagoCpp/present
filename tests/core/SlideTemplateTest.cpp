@@ -38,6 +38,19 @@ TEST(SlideTemplate, PresenterPlaceholderComesFromTheDecksBranding) {
     EXPECT_EQ(map(nav.look()["decorations"].toList().value(0))["text"], "By Ada");
 }
 
+TEST(SlideTemplate, NoticePlaceholderComesFromTheDecksBranding) {
+    EXPECT_EQ(expandPlaceholders("{notice}", {.notice = "Questions: #talk"}), "Questions: #talk");
+
+    Presentation deck;
+    SlideTemplate look;
+    look.footer.center = "{notice}";
+    deck.setTemplate("default", look);
+    deck.appendSlide({});
+    deck.setBranding({.notice = "Ask questions in Discord: https://discord.gg/abc"});
+    SlideNavigator nav(&deck);
+    EXPECT_EQ(map(nav.look()["footer"])["center"], "Ask questions in Discord: https://discord.gg/abc");
+}
+
 TEST(SlideTemplate, StepsPlaceholderIsEmptyWithoutSteps) {
     EXPECT_EQ(expandPlaceholders("{slide}{steps}", {.slide = 1, .count = 1}), "1");
 }

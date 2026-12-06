@@ -275,6 +275,7 @@ namespace present::core
 			.replace(QStringLiteral("{date}"), QLocale().toString(values.date, QLocale::LongFormat))
 			.replace(QStringLiteral("{presenter}"), values.presenter)
 			.replace(QStringLiteral("{chapter}"), values.chapter)
+			.replace(QStringLiteral("{notice}"), values.notice)
 			.replace(QStringLiteral("{title}"), values.title);
 	}
 

@@ -33,6 +33,7 @@
 // each slide (see expandPlaceholders()):
 //   {slide} {count} {title} {date} {step} {stepCount} {presenter}
 //   {chapter}: the title of the chapter the slide is in (Chapter.h)
+//   {notice}: the deck's standing note for attendees (Branding::notice)
 //   {steps}: "  ·  2/4" on a slide with steps, and nothing otherwise
 
 namespace present::core
@@ -291,6 +292,7 @@ namespace present::core
 		QDate date = QDate::currentDate();
 		QString presenter; ///< Branding::presenter
 		QString chapter;   ///< Chapter::title of the slide's chapter
+		QString notice;	   ///< Branding::notice
 	};
 
 	/// `text` with its placeholders ({slide}, ...) filled in. Unknown ones stay.

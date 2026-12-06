@@ -124,6 +124,17 @@ Each entry lists what was asked, what was decided, and where it lives.
     slide only" works by putting `Sponsors` in the title template alone.
   - **Why the deck and not the template:** one template can serve decks with
     different logos.
+- **Notice for attendees** (asked: a persistent note in the footer, "Ask
+  questions in Discord: https://discord.gg/D8pAC87Nnd").
+  - It's `Branding::notice`, shown wherever a template's text uses the
+    `{notice}` placeholder (passed through `PlaceholderValues::notice`).
+    It's on the deck, like the logo, so it's set once per event.
+  - Demo: "content" (and its copies "code" and "busy") put it in the
+    footer's centre at 28 px. To make room, the left part is the chapter
+    alone. "title" now has a footer that shows only `{notice}`, on the
+    right (sponsors are bottom left), on a dark `fitToText` backdrop. This
+    matters because the title slide stays up during the social hour before
+    the talk.
 - Demo templates are in main.cpp: "title", "content" (the default), "code" and
   "busy". Every one shows the deck logo (Chicago C++, from `assets/`); "title"
   also has the large logo and the sponsors area.
@@ -331,8 +342,8 @@ The owner's spec for this "source control widget":
   of `SlideView.qml`. Within a chapter the bar animates to each new step.
   Entering another chapter jumps, so the bar doesn't shrink across a
   colour change.
-- **`{chapter}`** placeholder: the chapter's title. The demo footer is
-  "Presenter's Present · {chapter}".
+- **`{chapter}`** placeholder: the chapter's title. The demo footer's left
+  part is just "{chapter}", which leaves the middle for `{notice}`.
 - **Deck-wide dependency:** a slide's chapter progress depends on other
   slides. The navigator therefore emits `lookChanged` on rows inserted or
   removed and on `dataChanged` for *any* row, not only the current one.

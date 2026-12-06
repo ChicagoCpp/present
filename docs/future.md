@@ -233,6 +233,13 @@ The deck's logo and sponsors (`core/Branding.h`) are set in C++ for now.
 - **Many sponsors**: wrap onto more rows instead of shrinking every logo.
 - **A closing "Thanks to our sponsors" slide**: a template with a large
   `Sponsors` area already does it; worth a demo.
+- **Notice (`Branding::notice`)**:
+  - A QR code for a link in the notice, so people in the room can scan it.
+    This would be a `QrCode` decoration that reads a URL from the notice or
+    from its own field. It needs a small encoder in core, or a dependency.
+  - Make links in the notice clickable for remote viewers, and show the
+    notice on their page. Today they get only the title and body.
+  - Edit it in the editor, with the logo and sponsors.
 
 ### Deck styles
 The look of code listings is in one QML singleton, `CodeStyle.qml` (colours,

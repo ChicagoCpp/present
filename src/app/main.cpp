@@ -49,7 +49,11 @@ namespace
 		};
 		// The chapter's name; its progress is the bar along the bottom edge
 		// (Footer::chapterBar), in the chapter's colour.
-		content.footer.left = QStringLiteral("Presenter's Present  ·  {chapter}");
+		// The note for attendees (Branding::notice) in the middle. It's long, so
+		// the left part is the chapter alone, and the text a little smaller.
+		content.footer.left = QStringLiteral("{chapter}");
+		content.footer.center = QStringLiteral("{notice}");
+		content.footer.style.size = 28.0;
 		content.footer.style.color = QStringLiteral("#64748b");
 		// Slides come in from the right, like turning a page; "code" and "busy"
 		// are copies, so theirs do too.
@@ -109,7 +113,14 @@ namespace
 				.spacing = 16.0,
 				.panel = logoPanel},
 		};
-		title.footer.visible = false;
+		// Only the note for attendees, bottom right (the sponsors are bottom
+		// left), on a dark panel so it reads over the picture. This slide is up
+		// while people arrive, so the note matters most here. No chapter: no bar.
+		title.footer.left.clear();
+		title.footer.right = QStringLiteral("{notice}");
+		title.footer.style = {.size = 30.0, .color = QStringLiteral("#e2e8f0"), .verticalAlign = VAlign::Center,
+							  .backdrop = {.color = ink, .opacity = 0.65, .padding = 10.0, .cornerRadius = 10.0,
+										   .fitToText = true}};
 		title.transition = {.kind = Transition::Kind::Fade, .durationMs = 800};
 		deck.setTemplate(QStringLiteral("title"), title);
 
@@ -192,6 +203,8 @@ namespace
 			.sponsors = {{.name = QStringLiteral("Selby Jennings"),
 						  .logo = QUrl::fromLocalFile(
 							  QStringLiteral(PRESENT_SOURCE_DIR "/assets/selby_jennings_2022_large.png"))}},
+			// In every footer that shows {notice}: all the templates here.
+			.notice = QStringLiteral("Ask questions in Discord: https://discord.gg/D8pAC87Nnd"),
 		});
 	}
 
