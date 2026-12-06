@@ -2,6 +2,7 @@
 
 #include "present/core/Branding.h"
 #include "present/core/PageRect.h"
+#include "present/core/Transition.h"
 
 #include <QDate>
 #include <QString>
@@ -20,7 +21,8 @@
 //   - decorations drawn on every slide that uses it: shapes, pictures and
 //     text, behind the content or over it, and places for the deck's logo
 //     and sponsors (Branding.h),
-//   - the footer: on or off, and what it says.
+//   - the footer: on or off, and what it says,
+//   - how its slides come on (a transition), unless a slide says otherwise.
 //
 // Sizes are in page pixels (the page is 1920x1080, scaled to the screen) and
 // placement in page fractions (PageRect). Colours are strings as QML reads
@@ -248,6 +250,9 @@ namespace present::core
 		/// Drawn over the slide's content, in order (e.g. a watermark).
 		std::vector<Decoration> overlays;
 		Footer footer;
+		/// How slides using this template come on, unless a slide sets its own
+		/// (Slide::entranceTransition). Type plays as Fade for a whole slide.
+		Transition transition;
 
 		friend bool operator==(SlideTemplate const&, SlideTemplate const&) = default;
 	};

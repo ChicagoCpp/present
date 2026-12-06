@@ -167,6 +167,10 @@ const SlideTemplate& Presentation::templateFor(const Slide& slide) const {
     return builtIn;
 }
 
+Transition Presentation::entranceTransitionFor(const Slide& slide) const {
+    return slide.entranceTransition.value_or(templateFor(slide).transition);
+}
+
 const Branding& Presentation::branding() const {
     return m_branding;
 }

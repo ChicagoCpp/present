@@ -12,6 +12,10 @@ qt_add_executable(present
     RegionSelector.cpp
     AudioMixerPanel.h
     AudioMixerPanel.cpp
+    InputRecorder.h
+    InputRecorder.cpp
+    InputReplayer.h
+    InputReplayer.cpp
     MarkupHelper.h
 )
 

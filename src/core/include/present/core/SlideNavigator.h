@@ -49,6 +49,10 @@ class SlideNavigator : public QObject {
     ///   markers, markerColor, spacing, indent,
     ///   items: [{ text, step, level, transition: see toVariant(Transition) }]
     Q_PROPERTY(QVariantList bulletLists READ bulletLists NOTIFY lookChanged)
+    /// How the current slide comes on (Presentation::entranceTransitionFor()),
+    /// as toVariant(Transition) gives it. Views play it when the presenter
+    /// moves forward onto the slide.
+    Q_PROPERTY(QVariantMap entranceTransition READ entranceTransition NOTIFY lookChanged)
 
 public:
     explicit SlideNavigator(Presentation* presentation, QObject* parent = nullptr);
@@ -78,6 +82,7 @@ public:
     int step() const;
     QVariantMap look() const;
     QVariantList bulletLists() const;
+    QVariantMap entranceTransition() const;
 
 public slots:
     /// Shows slide `index` from its start (step 0). Staying on the same slide
@@ -93,6 +98,9 @@ public slots:
     void previousSlide();
     void first();
     void last();
+    /// Slide `index` at step index `stepIndex`, each clamped to what exists
+    /// (e.g. to replay a recording from where it began).
+    void goTo(int index, int stepIndex);
 
 signals:
     /// Emitted when the current index changes or the current slide's content changes.
@@ -107,7 +115,6 @@ signals:
     void lookChanged();
 
 private:
-    void goTo(int index, int stepIndex);
     int stepCountOf(int index) const;
     void onRowsInserted(int first, int last);
     void onRowsRemoved(int first, int last);

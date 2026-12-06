@@ -127,6 +127,10 @@ QVariantMap SlideNavigator::look() const {
                      branding);
 }
 
+QVariantMap SlideNavigator::entranceTransition() const {
+    return toVariant(m_presentation ? m_presentation->entranceTransitionFor(currentSlide()) : Transition{});
+}
+
 QVariantList SlideNavigator::bulletLists() const {
     const Slide slide = currentSlide();
     const SlideTemplate fallback;

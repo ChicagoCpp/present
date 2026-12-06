@@ -7,6 +7,8 @@
 #include "present/core/SlideTemplate.h"
 
 #include <QApplication>
+#include <QCommandLineParser>
+#include <QTimer>
 #include <QUrl>
 #include <QtQml/qqml.h>
 
@@ -47,6 +49,9 @@ namespace
 		};
 		content.footer.left = QStringLiteral("Presenter's Present");
 		content.footer.style.color = QStringLiteral("#64748b");
+		// Slides come in from the right, like turning a page; "code" and "busy"
+		// are copies, so theirs do too.
+		content.transition = {.kind = Transition::Kind::SlideFromRight, .durationMs = 450};
 		deck.setTemplate(QStringLiteral("content"), content);
 
 		// Code slides: the same look with a smaller title, leaving room for code.
@@ -118,6 +123,7 @@ namespace
 				.panel = logoPanel},
 		};
 		title.footer.visible = false;
+		title.transition = {.kind = Transition::Kind::Fade, .durationMs = 800};
 		deck.setTemplate(QStringLiteral("title"), title);
 
 		// Text over a busy picture: backdrops tone the picture down behind the
@@ -246,6 +252,8 @@ namespace
 		);
 		deck.appendSlide(
 			{
+				// Its own transition, instead of the template's slide from the right.
+				.entranceTransition = present::core::Transition{.kind = present::core::Transition::Kind::Fade, .durationMs = 700},
 				.templateKey = QStringLiteral("busy"),
 				.title = QStringLiteral("Text Over Pictures"),
 				.body = QStringLiteral(
@@ -260,6 +268,7 @@ namespace
 		// for the short form.
 		deck.appendSlide(
 			{
+				.entranceTransition = present::core::Transition{.kind = present::core::Transition::Kind::SlideFromBottom},
 				.title = QStringLiteral("Bulleted Lists"),
 				.notes = QStringLiteral(
 					"[1] One bullet per step.\n"
@@ -281,11 +290,6 @@ namespace
 				},
 			}
 		);
-		// Processing pipeline
-		// Audio composition
-		// Screen grabbing
-		// Plugins
-		// 
 	}
 } // namespace
 
@@ -308,8 +312,23 @@ int main(int argc, char* argv[])
 	addTemplates(deck);
 	addRobsPresentation(deck);
 
+	QCommandLineParser parser;
+	parser.setApplicationDescription(QStringLiteral("Slide shows for technical talks."));
+	parser.addHelpOption();
+	parser.addVersionOption();
+	QCommandLineOption const replay(
+		QStringLiteral("replay"),
+		QStringLiteral("Start the slide show and replay an input recording into it (see Show > Replay Recording)."),
+		QStringLiteral("file"));
+	parser.addOption(replay);
+	parser.process(app);
+
 	present::app::MainWindow window(&deck);
-	window.resize(1280, 800);
 	window.show();
+	if (parser.isSet(replay))
+	{
+		// Once the editor is up, as if picked from the menu.
+		QTimer::singleShot(0, &window, [&] { window.replayFile(parser.value(replay)); });
+	}
 	return QApplication::exec();
 }

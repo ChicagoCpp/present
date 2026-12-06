@@ -82,14 +82,19 @@ viewer the listing and the bullets.
 slide in from left/right/top/bottom, typed in), a duration, a delay, and a
 typing speed. Bullets use it today; the ideas below reuse it.
 
-### Slide transitions
-`Slide::entranceTransition` is already a `Transition` but isn't played. To
-play it, `SlideView` would snapshot the outgoing slide (`ShaderEffectSource`
-with `live: false`), lay the new slide over it and run the same fade or slide
-on the new one, or push the old one out the opposite way. Typing doesn't make
-sense for a whole slide; a deck-wide default in the template (`SlideTemplate`)
-would save setting it on every slide. Going backwards should probably cut, or
-play the reverse.
+### Slide transitions: what's next
+Fade and slide-in from each edge play when moving forward (`SlideView.qml`,
+`SlideTemplate::transition`, `Slide::entranceTransition`). Next:
+- **Going back**: cuts today. Could play the reverse (the current slide
+  sliding back out to reveal the previous one).
+- **Push**: the old slide moves out as the new one moves in, rather than
+  being covered. Needs the snapshot drawn on a moving item too.
+- **Timing in the editor**: the Transition box sets only the kind; duration
+  and delay are set in code.
+- **Remote viewers**: audience browsers cut between slides.
+- **Cost**: the live snapshot re-renders the page offscreen whenever it
+  changes (e.g. every video frame). Fine so far; if it ever isn't, freeze it
+  between moves and grab the page just before navigating instead.
 
 ### More transition kinds
 Zoom (scale up from a point), wipe (a clip rect that grows), blur in, drop in
@@ -193,6 +198,40 @@ siblings for titles, bodies and so on, and saved with the deck.
 ### Authentication for remote code
 `CodeLoader` fetches http(s) URLs without credentials. Private repositories
 need tokens (e.g. a GitHub token in the OS keychain), added per host.
+
+## Show input recordings
+
+Recording and replay of the show's input are in place (`core/InputRecording.h`,
+`app/InputRecorder`, `app/InputReplayer`). Ideas from building them:
+- **Replay speed**: play at 2x to check a long rehearsal quickly, or step
+  event by event when chasing a bug.
+- **Replay into another instance**: today replay runs inside the app (menu
+  or `--replay` at launch). Driving an already-running present from outside
+  would need a local socket (`QLocalServer`) that accepts a file to replay.
+- **Timing reports**: the `navigated` lines already say how long each slide
+  and step was up; a rehearsal summary ("slide 4: 3 min 10 s") is a short
+  step from there.
+- **Smaller files**: every hover move is kept (roughly 6 KB a second while
+  the mouse moves). Thinning moves to ~60 a second, or only while a button is
+  held, would shrink long talks.
+- **Editor input**: only the show window is recorded. Clicks in the editor
+  (e.g. jumping to a slide in the list) aren't, though their `navigated`
+  lines are.
+- **Video and capture state**: replay re-creates input, not media. A video's
+  position and a live capture's content will differ from the original run.
+
+## Preferences
+
+`core::Preferences` keeps the mixer's devices and levels, the recording
+toggle, and the editor window's geometry and docks. Candidates to add:
+- **Camera**: once a slide can show a webcam (a `QCamera` source beside
+  screen capture), remember the chosen camera as a `PreferredDevice`, the
+  same way as the microphone.
+- **Show screen**: which monitor the show opens on, matched by screen name
+  like capture sources.
+- **Recent decks** and the last folder used, once decks are saved to disk.
+- **A Preferences dialog** to see and reset these in one place; for now
+  they're set where they're used.
 
 ## Platform
 

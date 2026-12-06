@@ -192,8 +192,35 @@ The owner's spec for this "source control widget":
 - `Transition{kind, durationMs, charactersPerSecond, delayMs}`. The kinds are
   none, fade, left, right, top, bottom and type. Short names are used in
   brackets.
-- `Slide::entranceTransition` exists for slide-to-slide transitions, but is
-  **not played yet**.
+### Slide transitions (`SlideView.qml`)
+- **Asked:** slides coming on by sliding in from the left, right, top or
+  bottom, or fading in, using the same concepts as bullet transitions. More
+  kinds will follow.
+- **Setting it:**
+  - `SlideTemplate::transition` is the default for every slide using the
+    template.
+  - `Slide::entranceTransition` (a `std::optional`) overrides it per slide.
+    An explicit `None` turns the template's off.
+  - `Presentation::entranceTransitionFor()` resolves the two, and the
+    navigator exposes the result as `entranceTransition`.
+  - The editor's Slide panel has a Transition combo box. Its first item is
+    "Template's (…)".
+- **Behaviour:**
+  - It plays only when moving **forward** onto another slide. Going back,
+    jumping to an earlier slide, or stepping within a slide cuts.
+  - Moving again mid-transition cuts too, because the snapshot would be out
+    of date.
+  - `type` plays as a fade for a whole slide.
+  - It plays in the editor canvas and in the show, since both use the same
+    `SlideView`.
+- **How it works:**
+  - A `ShaderEffectSource` (`lastPage`) sits behind the page and stays live.
+  - On a move, `slideMoved()` sets `live = false` before the next frame, so
+    it keeps the outgoing slide. The new page, on a `stage` item, then fades
+    or translates in over it.
+  - Tracking which slide was showing uses `currentChanged` plus
+    `Qt.callLater`, because `navigated` alone missed the first move, and
+    inserted slides shift the index without a move.
 
 ### Live capture (`core/ScreenCapture.h`, `src/capture`)
 - A slide can mirror a screen, a window or a region live. The source can be
@@ -233,6 +260,79 @@ The owner's spec for this "source control widget":
   `focusPolicy: Qt.NoFocus`.
 - **Requirement:** the show must always be cancellable. An earlier bug let
   element buttons take keyboard focus.
+
+### Show input recording and replay (`core/InputRecording.h`, `app/InputRecorder`, `app/InputReplayer`)
+- **Asked:** when a slide show starts, capture the presenter's input (mouse
+  moves, key presses, button presses, ...) to a structured file, and be able
+  to replay that file, injecting the events back into a running present.
+- **Format:** JSON Lines, one object per line, written and flushed as it goes.
+  The first line is a header: format "present-input", version, window size,
+  and the starting slide and step. Each other line is an event with `t` in
+  ms since the start.
+  - Positions are page fractions (`x`, `y`, mapped through the letterbox),
+    plus the window's own pixels (`wx`, `wy`) for reference.
+  - `navigated` lines record where the show went. They aren't replayed;
+    replay compares them with where it ends.
+  - The format is documented at the top of `InputRecording.h`, with a version
+    number for future changes.
+- **Recording:**
+  - On by default. Toggled with Show > "Record Input During Shows", saved in
+    QSettings as `show/recordInput`.
+  - Files are `show-<date>-<time>.jsonl` in
+    `<AppLocalData>/recordings` (`%LOCALAPPDATA%\ChicagoCpp\present\recordings`
+    on Windows). Show > "Open Recordings Folder" opens it.
+  - It's an **application** event filter that keeps the show window's events.
+    The window alone misses keys: the show's keys are QML `Shortcut`s, and a
+    key a shortcut takes never reaches the window as a KeyPress.
+  - So key presses are recorded from the `ShortcutOverride` event, which Qt
+    sends to the focus item first. The KeyPress that follows (same key and
+    timestamp) is skipped.
+  - Only spontaneous events count, so Qt Quick re-sending an event to an item
+    isn't recorded twice.
+- **Replay:**
+  - From Show > "Replay Recording…" or `present --replay <file>`.
+  - It goes to the recorded start, waits about 600 ms for the show, then
+    injects each event on its original timing.
+  - Injection uses QtGui's exported `qt_handleMouseEvent`,
+    `qt_handleKeyEvent` and `qt_handleWheelEvent`, the hooks QtTest uses.
+    They take the full window-system path, so shortcuts, double-click
+    detection and hover all work. They're declared in `InputReplayer.cpp`;
+    **check their signatures when upgrading Qt.**
+  - Positions are clamped into the window. Rounding once put an edge click
+    0.004 px outside, and it was dropped.
+  - A replay is never recorded.
+  - The status bar reports how many events were replayed, and whether the
+    show ended on the recorded slide and step.
+
+### User preferences (`core/Preferences.h`)
+- **Asked:** remember the chosen microphone, and generally use Qt's settings
+  to keep user preferences between runs: microphone, camera, window position
+  and size.
+- **Built:** `core::Preferences` wraps `QSettings` (on Windows that's the
+  registry, `HKCU\Software\ChicagoCpp\present`). **Every key lives there and
+  is listed at the top of `Preferences.h`.** Nothing else reads or writes
+  `QSettings`. Add new preferences there, with a test in `PreferencesTest.cpp`.
+- What it keeps:
+  - the mixer's microphone and output, its levels, and "Record Input During
+    Shows";
+  - the editor window's geometry and its dock/toolbar state
+    (`MainWindow::closeEvent` saves; the constructor restores, else uses
+    1280×800). Docks and toolbars need an `objectName` for `saveState`.
+- **Devices** are stored as a `PreferredDevice`: an id plus a name.
+  - `nullopt` means never picked, so the system default applies. Empty id
+    and name means the user picked "none".
+  - `findPreferredDevice` matches by id, else by an *unambiguous* name (the
+    same device on another USB port gets a new id). It doesn't guess between
+    two devices with the same name.
+  - **Why:** the old mixer saved whatever was selected after every device
+    refresh, so a mic that was unplugged for a moment overwrote the user's
+    choice with "(none)". Now the mixer saves only on the user's own pick
+    (`QComboBox::activated`). A remembered device that's missing shows as
+    "Name (not connected)" with a warning, and it's selected again when it
+    comes back.
+- **Camera:** present has no camera input yet (capture mirrors screens; the
+  virtual camera is an output), so there's nothing to remember. When a
+  camera source is added, store it as a `PreferredDevice` the same way.
 
 ## 4. Conventions
 

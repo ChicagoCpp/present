@@ -210,3 +210,35 @@ TEST(Branding, TheNavigatorsLookFollowsTheDecksBranding) {
     EXPECT_EQ(changes, 1);
     EXPECT_EQ(map(nav.look()["decorations"].toList().value(0))["location"], "file:///logo.png");
 }
+TEST(SlideTransitions, ASlidesOwnTransitionElseItsTemplates) {
+    Presentation deck;
+    SlideTemplate look;
+    look.transition = {.kind = Transition::Kind::SlideFromRight, .durationMs = 450};
+    deck.setTemplate("default", look);
+
+    const Slide plain;
+    EXPECT_EQ(deck.entranceTransitionFor(plain).kind, Transition::Kind::SlideFromRight);
+    EXPECT_EQ(deck.entranceTransitionFor(plain).durationMs, 450);
+
+    const Slide own{.entranceTransition = Transition{.kind = Transition::Kind::Fade}};
+    EXPECT_EQ(deck.entranceTransitionFor(own).kind, Transition::Kind::Fade);
+
+    const Slide none{.entranceTransition = Transition{}};
+    EXPECT_EQ(deck.entranceTransitionFor(none).kind, Transition::Kind::None)
+        << "a slide can turn off its template's transition";
+}
+
+TEST(SlideTransitions, TheNavigatorGivesTheCurrentSlidesTransition) {
+    Presentation deck;
+    SlideTemplate look;
+    look.transition = {.kind = Transition::Kind::Fade, .durationMs = 800};
+    deck.setTemplate("default", look);
+    deck.appendSlide({});
+    deck.appendSlide({.entranceTransition = Transition{.kind = Transition::Kind::SlideFromTop}});
+    SlideNavigator nav(&deck);
+
+    EXPECT_EQ(nav.entranceTransition()["kind"], "fade");
+    EXPECT_EQ(nav.entranceTransition()["durationMs"], 800);
+    nav.next();
+    EXPECT_EQ(nav.entranceTransition()["kind"], "top");
+}

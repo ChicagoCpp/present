@@ -1,4 +1,5 @@
 import QtQuick
+import QtQuick.Window
 
 // Renders the navigator's current slide on a 16:9 "page" that is scaled to fit
 // (letterboxed on displays of other shapes), so layout is identical everywhere.
@@ -43,190 +44,304 @@ Rectangle {
     }
 
     color: "#202124"
+    clip: true
 
-    Rectangle {
-        id: page
-        width: 1920
-        height: 1080
-        anchors.centerIn: parent
-        scale: Math.min(root.width / width, root.height / height)
-        clip: true
+    // ---- slide transitions ---------------------------------------------------
+    // Moving forward onto a slide plays its entrance transition
+    // (navigator.entranceTransition): the new slide fades in, or slides in
+    // from an edge, over the one before. Going back, or jumping to an earlier
+    // slide, cuts straight to it.
+    property bool transitionsEnabled: true
+    // The transition playing ("none" when none), and how far it has got (0 to 1).
+    property string transitionKind: "none"
+    property real transitionProgress: 1
+    // The slide shown before the latest change, and the one shown now, to
+    // tell a move forward from anything else. Kept from currentChanged, which
+    // the navigator also sends when slides are first added (navigated isn't).
+    property int previousIndex: -1
+    property int shownIndex: -1
 
-        readonly property var background: root.look.background || ({})
-        color: background.color || "white"
-        gradient: background.gradientTo ? pageGradient : null
+    onNavigatorChanged: {
+        shownIndex = navigator ? navigator.currentIndex : -1
+        previousIndex = shownIndex
+    }
 
-        Gradient {
-            id: pageGradient
-            orientation: page.background.gradientHorizontal ? Gradient.Horizontal : Gradient.Vertical
-            GradientStop { position: 0; color: page.background.color || "white" }
-            GradientStop { position: 1; color: page.background.gradientTo || "white" }
+    Connections {
+        target: root.navigator
+        function onCurrentChanged() {
+            root.previousIndex = root.shownIndex
+            root.shownIndex = root.navigator.currentIndex
+            // navigated, if it comes, comes straight after in the same call;
+            // after that, forget (e.g. a slide inserted above only shifts the
+            // index, and the next step mustn't look like a move).
+            Qt.callLater(root.forgetPrevious)
         }
+        function onNavigated() { root.slideMoved() }
+    }
 
-        Image {
-            anchors.fill: parent
-            visible: !!page.background.image
-            source: page.background.image || ""
-            opacity: page.background.imageOpacity === undefined ? 1 : page.background.imageOpacity
-            fillMode: page.background.imageFit === "stretch" ? Image.Stretch
-                    : page.background.imageFit === "contain" ? Image.PreserveAspectFit
-                    : page.background.imageFit === "tile" ? Image.Tile : Image.PreserveAspectCrop
-            asynchronous: true
+    function forgetPrevious() { previousIndex = shownIndex }
+
+    function slideMoved() {
+        const forward = previousIndex >= 0 && shownIndex > previousIndex
+        const moved = shownIndex !== previousIndex
+        previousIndex = shownIndex // used up: a later step isn't a move
+        if (!moved)
+            return // a step within the slide, or the same slide edited
+        if (entrance.running) {
+            // Moved on mid-transition: the snapshot is out of date, so cut.
+            entrance.stop()
+            return
         }
+        const transition = navigator.entranceTransition || {}
+        // Typing is for text; a whole slide fades instead.
+        const kind = transition.kind === "type" ? "fade" : (transition.kind || "none")
+        if (!forward || !transitionsEnabled || kind === "none")
+            return
+        // Freeze the snapshot before the new slide is drawn: this runs before
+        // the next frame, so it still holds the slide we're leaving.
+        lastPage.live = false
+        entrancePause.duration = Math.max(0, transition.delayMs || 0)
+        entranceMove.duration = Math.max(1, transition.durationMs || 500)
+        entranceMove.easing.type = kind === "fade" ? Easing.InOutQuad : Easing.OutCubic
+        transitionKind = kind
+        transitionProgress = 0
+        entrance.start()
+    }
 
-        // ---- decorations behind the content ----------------------------------
-        Repeater {
-            model: root.look.decorations || []
-            delegate: Decoration {
-                required property var modelData
-                decoration: modelData
-                pageWidth: page.width
-                pageHeight: page.height
-                fallbackFamily: root.fontFamily
+    SequentialAnimation {
+        id: entrance
+        PauseAnimation { id: entrancePause }
+        NumberAnimation {
+            id: entranceMove
+            target: root
+            property: "transitionProgress"
+            from: 0
+            to: 1
+        }
+        onRunningChanged: {
+            if (!running) {
+                root.transitionKind = "none"
+                root.transitionProgress = 1
+                lastPage.live = true
             }
         }
+    }
 
-        // ---- the slide's text -------------------------------------------------
-        SlideText {
-            readonly property rect box: root.boundsOf(root.look.title)
-            visible: !!root.look.title && root.look.title.visible && text.length > 0
-            x: box.x * page.width
-            y: box.y * page.height
-            width: box.width * page.width
-            height: box.height * page.height
-            textStyle: root.look.title ? root.look.title.style : ({})
-            text: root.navigator ? root.navigator.title : ""
-        }
-        SlideText {
-            readonly property rect box: root.boundsOf(root.look.subtitle)
-            visible: !!root.look.subtitle && root.look.subtitle.visible && text.length > 0
-            x: box.x * page.width
-            y: box.y * page.height
-            width: box.width * page.width
-            height: box.height * page.height
-            textStyle: root.look.subtitle ? root.look.subtitle.style : ({})
-            text: root.navigator ? root.navigator.subtitle : ""
-        }
-        SlideText {
-            readonly property rect box: root.boundsOf(root.look.body)
-            visible: !!root.look.body && root.look.body.visible && text.length > 0
-            x: box.x * page.width
-            y: box.y * page.height
-            // Beside a live capture or video, stop just short of its left edge.
-            width: (root.elementsLeft > box.x
-                    ? Math.max(0, Math.min(box.width, root.elementsLeft - root.captureGap - box.x))
-                    : box.width) * page.width
-            height: box.height * page.height
-            textStyle: root.look.body ? root.look.body.style : ({})
-            text: root.navigator ? root.navigator.body : ""
+    // The page as last drawn, behind the stage (so normally hidden by it).
+    // Kept up to date until a transition freezes it, then shown as the old
+    // slide while the new one comes in over it.
+    ShaderEffectSource {
+        id: lastPage
+        visible: root.transitionsEnabled
+        sourceItem: page
+        live: true
+        x: page.x
+        y: page.y
+        width: page.width
+        height: page.height
+        scale: page.scale
+        // The size it's shown at, not the page's 1920x1080.
+        textureSize: Qt.size(Math.max(1, Math.ceil(page.width * page.scale * Screen.devicePixelRatio)),
+                             Math.max(1, Math.ceil(page.height * page.scale * Screen.devicePixelRatio)))
+    }
+
+    // The page, on a stage that an entrance transition moves or fades.
+    Item {
+        id: stage
+        anchors.fill: parent
+        opacity: root.transitionKind === "fade" ? root.transitionProgress : 1
+        transform: Translate {
+            readonly property real away: 1 - root.transitionProgress
+            x: root.transitionKind === "left" ? -away * root.width
+             : root.transitionKind === "right" ? away * root.width : 0
+            y: root.transitionKind === "top" ? -away * root.height
+             : root.transitionKind === "bottom" ? away * root.height : 0
         }
 
-        // Bulleted lists; by position, so a list's view (and its transitions)
-        // survives the data refreshing at each step.
-        Repeater {
-            model: root.bulletLists.length
-            delegate: BulletListView {
-                required property int index
-                list: root.bulletLists[index] ?? ({})
-                navigator: root.navigator
-                pageWidth: page.width
-                pageHeight: page.height
-            }
-        }
+        Rectangle {
+            id: page
+            width: 1920
+            height: 1080
+            anchors.centerIn: parent
+            scale: Math.min(root.width / width, root.height / height)
+            clip: true
 
-        // ---- the slide's elements --------------------------------------------
-        LiveCapture {
-            id: captureView
-            // Placement from the slide, in page fractions.
-            readonly property rect bounds: root.navigator ? root.navigator.screenCaptureBounds
-                                                          : Qt.rect(0, 0, 0, 0)
-            visible: root.showsCapture
-            capture: root.capture
-            description: root.navigator ? root.navigator.screenCaptureDescription : ""
-            x: bounds.x * page.width
-            y: bounds.y * page.height
-            width: bounds.width * page.width
-            height: bounds.height * page.height
-        }
+            readonly property var background: root.look.background || ({})
+            color: background.color || "white"
+            gradient: background.gradientTo ? pageGradient : null
 
-        VideoClip {
-            id: videoView
-            // Placement from the slide, in page fractions.
-            readonly property rect bounds: root.navigator ? root.navigator.videoBounds
-                                                          : Qt.rect(0, 0, 0, 0)
-            visible: root.showsVideo
-            player: root.player
-            x: bounds.x * page.width
-            y: bounds.y * page.height
-            width: bounds.width * page.width
-            height: bounds.height * page.height
-        }
-
-        // Code listings, drawn in order (later ones on top).
-        Repeater {
-            model: root.navigator ? root.navigator.codeCount : 0
-            delegate: CodeView {
-                required property int index
-                navigator: root.navigator
-                loader: root.codeLoader
-                elementIndex: index
-                monospaceFamily: root.monospaceFamily
-                x: listingBounds.x * page.width
-                y: listingBounds.y * page.height
-                width: listingBounds.width * page.width
-                height: listingBounds.height * page.height
-            }
-        }
-
-        // ---- decorations over the content --------------------------------------
-        Repeater {
-            model: root.look.overlays || []
-            delegate: Decoration {
-                required property var modelData
-                decoration: modelData
-                pageWidth: page.width
-                pageHeight: page.height
-                fallbackFamily: root.fontFamily
-            }
-        }
-
-        // ---- footer ------------------------------------------------------------
-        Item {
-            id: footer
-            readonly property var info: root.look.footer || ({})
-            readonly property rect box: root.boundsOf(info)
-            visible: !!info.visible
-            x: box.x * page.width
-            y: box.y * page.height
-            width: box.width * page.width
-            height: box.height * page.height
-
-            readonly property var style: info.style || ({})
-            readonly property var backdrop: style.backdrop || ({})
-
-            // One backdrop for the whole band; when it hugs the text instead,
-            // each part draws its own.
-            TextBackdrop {
-                readonly property real pad: footer.backdrop.padding || 0
-                visible: !!footer.backdrop.color && !footer.backdrop.fitToText
-                backdrop: footer.backdrop
-                x: -pad
-                y: -pad
-                width: parent.width + 2 * pad
-                height: parent.height + 2 * pad
+            Gradient {
+                id: pageGradient
+                orientation: page.background.gradientHorizontal ? Gradient.Horizontal : Gradient.Vertical
+                GradientStop { position: 0; color: page.background.color || "white" }
+                GradientStop { position: 1; color: page.background.gradientTo || "white" }
             }
 
+            Image {
+                anchors.fill: parent
+                visible: !!page.background.image
+                source: page.background.image || ""
+                opacity: page.background.imageOpacity === undefined ? 1 : page.background.imageOpacity
+                fillMode: page.background.imageFit === "stretch" ? Image.Stretch
+                        : page.background.imageFit === "contain" ? Image.PreserveAspectFit
+                        : page.background.imageFit === "tile" ? Image.Tile : Image.PreserveAspectCrop
+                asynchronous: true
+            }
+
+            // ---- decorations behind the content ----------------------------------
             Repeater {
-                model: ["left", "center", "right"]
-                delegate: SlideText {
-                    required property string modelData
-                    anchors.fill: parent
-                    text: footer.info[modelData] || ""
-                    textStyle: Object.assign({}, footer.style, {
-                        align: modelData,
-                        backdrop: footer.backdrop.fitToText ? footer.backdrop : {}
-                    })
-                    wrapMode: Text.NoWrap
+                model: root.look.decorations || []
+                delegate: Decoration {
+                    required property var modelData
+                    decoration: modelData
+                    pageWidth: page.width
+                    pageHeight: page.height
+                    fallbackFamily: root.fontFamily
+                }
+            }
+
+            // ---- the slide's text -------------------------------------------------
+            SlideText {
+                readonly property rect box: root.boundsOf(root.look.title)
+                visible: !!root.look.title && root.look.title.visible && text.length > 0
+                x: box.x * page.width
+                y: box.y * page.height
+                width: box.width * page.width
+                height: box.height * page.height
+                textStyle: root.look.title ? root.look.title.style : ({})
+                text: root.navigator ? root.navigator.title : ""
+            }
+            SlideText {
+                readonly property rect box: root.boundsOf(root.look.subtitle)
+                visible: !!root.look.subtitle && root.look.subtitle.visible && text.length > 0
+                x: box.x * page.width
+                y: box.y * page.height
+                width: box.width * page.width
+                height: box.height * page.height
+                textStyle: root.look.subtitle ? root.look.subtitle.style : ({})
+                text: root.navigator ? root.navigator.subtitle : ""
+            }
+            SlideText {
+                readonly property rect box: root.boundsOf(root.look.body)
+                visible: !!root.look.body && root.look.body.visible && text.length > 0
+                x: box.x * page.width
+                y: box.y * page.height
+                // Beside a live capture or video, stop just short of its left edge.
+                width: (root.elementsLeft > box.x
+                        ? Math.max(0, Math.min(box.width, root.elementsLeft - root.captureGap - box.x))
+                        : box.width) * page.width
+                height: box.height * page.height
+                textStyle: root.look.body ? root.look.body.style : ({})
+                text: root.navigator ? root.navigator.body : ""
+            }
+
+            // Bulleted lists; by position, so a list's view (and its transitions)
+            // survives the data refreshing at each step.
+            Repeater {
+                model: root.bulletLists.length
+                delegate: BulletListView {
+                    required property int index
+                    list: root.bulletLists[index] ?? ({})
+                    navigator: root.navigator
+                    pageWidth: page.width
+                    pageHeight: page.height
+                }
+            }
+
+            // ---- the slide's elements --------------------------------------------
+            LiveCapture {
+                id: captureView
+                // Placement from the slide, in page fractions.
+                readonly property rect bounds: root.navigator ? root.navigator.screenCaptureBounds
+                                                              : Qt.rect(0, 0, 0, 0)
+                visible: root.showsCapture
+                capture: root.capture
+                description: root.navigator ? root.navigator.screenCaptureDescription : ""
+                x: bounds.x * page.width
+                y: bounds.y * page.height
+                width: bounds.width * page.width
+                height: bounds.height * page.height
+            }
+
+            VideoClip {
+                id: videoView
+                // Placement from the slide, in page fractions.
+                readonly property rect bounds: root.navigator ? root.navigator.videoBounds
+                                                              : Qt.rect(0, 0, 0, 0)
+                visible: root.showsVideo
+                player: root.player
+                x: bounds.x * page.width
+                y: bounds.y * page.height
+                width: bounds.width * page.width
+                height: bounds.height * page.height
+            }
+
+            // Code listings, drawn in order (later ones on top).
+            Repeater {
+                model: root.navigator ? root.navigator.codeCount : 0
+                delegate: CodeView {
+                    required property int index
+                    navigator: root.navigator
+                    loader: root.codeLoader
+                    elementIndex: index
+                    monospaceFamily: root.monospaceFamily
+                    x: listingBounds.x * page.width
+                    y: listingBounds.y * page.height
+                    width: listingBounds.width * page.width
+                    height: listingBounds.height * page.height
+                }
+            }
+
+            // ---- decorations over the content --------------------------------------
+            Repeater {
+                model: root.look.overlays || []
+                delegate: Decoration {
+                    required property var modelData
+                    decoration: modelData
+                    pageWidth: page.width
+                    pageHeight: page.height
+                    fallbackFamily: root.fontFamily
+                }
+            }
+
+            // ---- footer ------------------------------------------------------------
+            Item {
+                id: footer
+                readonly property var info: root.look.footer || ({})
+                readonly property rect box: root.boundsOf(info)
+                visible: !!info.visible
+                x: box.x * page.width
+                y: box.y * page.height
+                width: box.width * page.width
+                height: box.height * page.height
+
+                readonly property var style: info.style || ({})
+                readonly property var backdrop: style.backdrop || ({})
+
+                // One backdrop for the whole band; when it hugs the text instead,
+                // each part draws its own.
+                TextBackdrop {
+                    readonly property real pad: footer.backdrop.padding || 0
+                    visible: !!footer.backdrop.color && !footer.backdrop.fitToText
+                    backdrop: footer.backdrop
+                    x: -pad
+                    y: -pad
+                    width: parent.width + 2 * pad
+                    height: parent.height + 2 * pad
+                }
+
+                Repeater {
+                    model: ["left", "center", "right"]
+                    delegate: SlideText {
+                        required property string modelData
+                        anchors.fill: parent
+                        text: footer.info[modelData] || ""
+                        textStyle: Object.assign({}, footer.style, {
+                            align: modelData,
+                            backdrop: footer.backdrop.fitToText ? footer.backdrop : {}
+                        })
+                        wrapMode: Text.NoWrap
+                    }
                 }
             }
         }

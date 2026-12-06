@@ -1,10 +1,13 @@
 #include "MainWindow.h"
 
 #include "AudioMixerPanel.h"
+#include "InputRecorder.h"
+#include "InputReplayer.h"
 #include "RegionSelector.h"
 #include "SlideShowWindow.h"
 #include "present/capture/CaptureManager.h"
 #include "present/code/CodeLoader.h"
+#include "present/core/Preferences.h"
 #include "present/core/Presentation.h"
 #include "present/core/SlideNavigator.h"
 #include "present/core/SpeakerNotes.h"
@@ -15,7 +18,10 @@
 
 #include <QAction>
 #include <QApplication>
+#include <QCloseEvent>
 #include <QComboBox>
+#include <QDesktopServices>
+#include <QDir>
 #include <QDockWidget>
 #include <QFileDialog>
 #include <QFontDatabase>
@@ -51,6 +57,8 @@ namespace present::app
 		, m_mixer(new media::AudioMixer(this))
 		, m_camera(new media::VirtualCamera(this))
 		, m_codeLoader(new code::CodeLoader(this))
+		, m_recorder(new InputRecorder(m_navigator, this))
+		, m_replayer(new InputReplayer(m_navigator, this))
 	{
 		// The video's sound also goes into the microphone mix, and its picture
 		// to the virtual camera.
@@ -77,10 +85,28 @@ namespace present::app
 			m_capture, &capture::CaptureManager::regionSelectionRequested, this,
 			&MainWindow::selectCaptureRegion);
 		syncEditorsFromCurrentSlide();
+
+		// Where the window was, and how its docks were arranged, last time.
+		// restoreGeometry() keeps the window on a screen that still exists.
+		core::Preferences const preferences;
+		if (!restoreGeometry(preferences.mainWindowGeometry()))
+		{
+			resize(1280, 800); // first run
+		}
+		restoreState(preferences.mainWindowState());
+	}
+
+	void MainWindow::closeEvent(QCloseEvent* event)
+	{
+		core::Preferences preferences;
+		preferences.setMainWindowGeometry(saveGeometry());
+		preferences.setMainWindowState(saveState());
+		QMainWindow::closeEvent(event);
 	}
 
 	MainWindow::~MainWindow()
 	{
+		m_recorder->stop(); // finish the file while the show still exists
 		delete m_slideShow; // a top-level QWindow, not owned by the widget tree
 	}
 
@@ -134,9 +160,21 @@ namespace present::app
 		m_bodyEdit = new QPlainTextEdit;
 		m_templateCombo = new QComboBox;
 		m_templateCombo->setToolTip(tr("The look of this slide: one of the deck's templates"));
+		m_transitionCombo = new QComboBox;
+		m_transitionCombo->setToolTip(tr("How this slide comes on when you move forward to it"));
+		// Data: a transition kind's name (core::transitionKindName); empty
+		// follows the template, and that item's text is set in syncEditors.
+		m_transitionCombo->addItem(QString(), QString());
+		m_transitionCombo->addItem(tr("None"), QStringLiteral("none"));
+		m_transitionCombo->addItem(tr("Fade in"), QStringLiteral("fade"));
+		m_transitionCombo->addItem(tr("Slide in from left"), QStringLiteral("left"));
+		m_transitionCombo->addItem(tr("Slide in from right"), QStringLiteral("right"));
+		m_transitionCombo->addItem(tr("Slide in from top"), QStringLiteral("top"));
+		m_transitionCombo->addItem(tr("Slide in from bottom"), QStringLiteral("bottom"));
 		auto* form = new QWidget;
 		auto* layout = new QFormLayout(form);
 		layout->addRow(tr("Template"), m_templateCombo);
+		layout->addRow(tr("Transition"), m_transitionCombo);
 		layout->addRow(tr("Title"), m_titleEdit);
 		layout->addRow(tr("Body"), m_bodyEdit);
 		auto* propsDock = new QDockWidget(tr("Slide"), this);
@@ -165,6 +203,8 @@ namespace present::app
 			m_titleEdit, &QLineEdit::textEdited, this, &MainWindow::commitEditorsToCurrentSlide);
 		connect(
 			m_templateCombo, &QComboBox::activated, this, &MainWindow::commitEditorsToCurrentSlide);
+		connect(
+			m_transitionCombo, &QComboBox::activated, this, &MainWindow::commitEditorsToCurrentSlide);
 		connect(m_presentation, &core::Presentation::templatesChanged, this, &MainWindow::refreshTemplateList);
 		refreshTemplateList();
 		connect(
@@ -234,6 +274,31 @@ namespace present::app
 			});
 		m_endSlideShow->setShortcut(QKeySequence(Qt::Key_Escape));
 		m_endSlideShow->setEnabled(false);
+		showMenu->addSeparator();
+		// Input recording: on by default, remembered between runs.
+		m_recordInput = showMenu->addAction(tr("Record &Input During Shows"));
+		m_recordInput->setCheckable(true);
+		m_recordInput->setToolTip(
+			tr("Saves the show's mouse and keyboard input to a file that can be replayed"));
+		m_recordInput->setChecked(core::Preferences().recordShowInput());
+		connect(
+			m_recordInput, &QAction::toggled, this,
+			[](bool on) { core::Preferences().setRecordShowInput(on); });
+		showMenu->addAction(tr("Re&play Recording…"), this, &MainWindow::replayRecording);
+		m_stopReplay = showMenu->addAction(tr("Stop Rep&lay"), m_replayer, &InputReplayer::stop);
+		m_stopReplay->setEnabled(false);
+		connect(m_replayer, &InputReplayer::activeChanged, m_stopReplay, &QAction::setEnabled);
+		connect(
+			m_replayer, &InputReplayer::finished, this,
+			[this](QString const& summary) { statusBar()->showMessage(summary, 15000); });
+		showMenu->addAction(
+			tr("Open Recordings &Folder"), this,
+			[]
+			{
+				QDir().mkpath(InputRecorder::directory());
+				QDesktopServices::openUrl(QUrl::fromLocalFile(InputRecorder::directory()));
+			});
+		showMenu->addSeparator();
 		QAction* remote = showMenu->addAction(tr("Start &Remote Viewing"));
 		remote->setCheckable(true);
 		connect(remote, &QAction::toggled, this, &MainWindow::toggleRemoteViewing);
@@ -266,6 +331,7 @@ namespace present::app
 			});
 
 		QToolBar* toolbar = addToolBar(tr("Main"));
+		toolbar->setObjectName(QStringLiteral("mainToolBar")); // for saveState()/restoreState()
 		toolbar->setObjectName(QStringLiteral("mainToolbar"));
 		toolbar->addAction(add);
 		toolbar->addAction(remove);
@@ -296,8 +362,21 @@ namespace present::app
 		// A key the deck doesn't have shows as the default, which is what's drawn.
 		int const templateRow = m_templateCombo->findData(slide.templateKey);
 		m_templateCombo->setCurrentIndex(templateRow >= 0 ? templateRow : 0);
+		// The first item says what following the template gives.
+		QString const templateKind =
+			core::transitionKindName(m_presentation->templateFor(slide).transition.kind);
+		int const templateKindRow = std::max(1, m_transitionCombo->findData(templateKind));
+		m_transitionCombo->setItemText(
+			0, tr("Template's (%1)").arg(m_transitionCombo->itemText(templateKindRow).toLower()));
+		int const transitionRow =
+			slide.entranceTransition
+				? m_transitionCombo->findData(core::transitionKindName(slide.entranceTransition->kind))
+				: 0;
+		// A kind the list doesn't offer (typing) shows as the template's.
+		m_transitionCombo->setCurrentIndex(std::max(0, transitionRow));
 		bool const enabled = m_navigator->hasCurrent();
 		m_templateCombo->setEnabled(enabled);
+		m_transitionCombo->setEnabled(enabled);
 		m_titleEdit->setEnabled(enabled);
 		m_bodyEdit->setEnabled(enabled);
 		m_notesEdit->setEnabled(enabled);
@@ -385,6 +464,28 @@ namespace present::app
 		{
 			slide.templateKey = pickedTemplate;
 		}
+		QString const pickedTransition = m_transitionCombo->currentData().toString();
+		if (pickedTransition.isEmpty())
+		{
+			// As with templates: a kind the list doesn't offer shows as the
+			// template's; leave it alone unless the presenter picks another.
+			bool const offered = !slide.entranceTransition ||
+								 m_transitionCombo->findData(
+									 core::transitionKindName(slide.entranceTransition->kind)) >= 0;
+			if (offered)
+			{
+				slide.entranceTransition.reset();
+			}
+		}
+		else if (auto const kind = core::transitionKind(pickedTransition);
+				 kind && (!slide.entranceTransition || slide.entranceTransition->kind != *kind))
+		{
+			// Keep the slide's own timing; otherwise start from the template's.
+			core::Transition transition =
+				slide.entranceTransition.value_or(m_presentation->templateFor(slide).transition);
+			transition.kind = *kind;
+			slide.entranceTransition = transition;
+		}
 		m_presentation->setSlide(m_navigator->currentIndex(), slide);
 	}
 
@@ -431,11 +532,90 @@ namespace present::app
 		{
 			return;
 		}
+		showSlideShow();
+	}
+
+	SlideShowWindow* MainWindow::slideShowWindow()
+	{
 		if (!m_slideShow)
 		{
 			m_slideShow = new SlideShowWindow(m_navigator, m_capture, m_player, m_codeLoader);
 			connect(m_slideShow, &QWindow::visibleChanged, m_endSlideShow, &QAction::setEnabled);
+			connect(m_slideShow, &QWindow::visibleChanged, this, &MainWindow::slideShowVisibilityChanged);
 		}
+		return m_slideShow;
+	}
+
+	void MainWindow::slideShowVisibilityChanged(bool visible)
+	{
+		if (!visible)
+		{
+			if (m_recorder->isRecording())
+			{
+				int const events = m_recorder->eventCount();
+				QString const path = m_recorder->filePath();
+				m_recorder->stop();
+				statusBar()->showMessage(
+					tr("Show input saved: %1 (%2 events)").arg(QDir::toNativeSeparators(path)).arg(events),
+					15000);
+			}
+			m_replayer->stop();
+			return;
+		}
+		// Not while replaying: that would record the replay.
+		if (m_recordInput->isChecked() && !m_replayer->isActive() && !m_recorder->isRecording())
+		{
+			QString const path = m_recorder->start(m_slideShow, m_presentation->count());
+			if (!path.isEmpty())
+			{
+				statusBar()->showMessage(tr("Recording show input to %1").arg(QDir::toNativeSeparators(path)));
+			}
+		}
+	}
+
+	void MainWindow::replayRecording()
+	{
+		QString const path = QFileDialog::getOpenFileName(
+			this, tr("Replay Recording"), InputRecorder::directory(), tr("Input recordings (*.jsonl);;All files (*)"));
+		if (!path.isEmpty())
+		{
+			replayFile(path);
+		}
+	}
+
+	void MainWindow::replayFile(QString const& path)
+	{
+		QString error;
+		if (!m_replayer->load(path, &error))
+		{
+			QMessageBox::warning(this, tr("Replay Recording"), error);
+			return;
+		}
+		core::Recording const& recording = m_replayer->recording();
+		if (!recording.problems.isEmpty())
+		{
+			qWarning().noquote() << "present: replaying" << path << "with problems:\n "
+								 << recording.problems.join(QStringLiteral("\n  "));
+		}
+		if (recording.header.slideCount != m_presentation->count())
+		{
+			statusBar()->showMessage(tr("This recording was made with %1 slides; the deck has %2. Replaying anyway.")
+										 .arg(recording.header.slideCount)
+										 .arg(m_presentation->count()),
+									 15000);
+		}
+		if (m_presentation->count() == 0)
+		{
+			return;
+		}
+		// Active before the show appears, so it isn't recorded.
+		m_replayer->play(slideShowWindow());
+		showSlideShow();
+	}
+
+	void MainWindow::showSlideShow()
+	{
+		slideShowWindow();
 		// Prefer a screen other than the one the editor is on (i.e. the projector).
 		QScreen* target = screen();
 		for (QScreen* s : QGuiApplication::screens())

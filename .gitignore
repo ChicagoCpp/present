@@ -1,5 +1,9 @@
 # Build trees (one per CMake preset)
 /build/
+vc140.pdb
+
+# data files to be kept separate from code
+/assets/
 
 # Developer-local files written by scripts/setup_deps.py
 /.venv/

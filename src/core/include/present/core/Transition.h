@@ -8,10 +8,11 @@
 
 namespace present::core
 {
-	/// How something comes onto the page: a bullet at its step today; a whole
-	/// slide replacing the previous one later (Slide::entranceTransition, see
-	/// docs/future.md). New kinds go at the end of Kind, with a name in
-	/// transitionKindName() and a case in the views that play them.
+	/// How something comes onto the page: a bullet at its step
+	/// (BulletListView.qml), or a whole slide over the one before it
+	/// (Slide::entranceTransition, SlideView.qml). New kinds go at the end of
+	/// Kind, with a name in transitionKindName() and a case in the views that
+	/// play them.
 	struct Transition
 	{
 		enum class Kind

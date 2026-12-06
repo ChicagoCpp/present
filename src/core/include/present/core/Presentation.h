@@ -61,6 +61,8 @@ public:
     void setDefaultTemplateKey(const QString& key);
     /// The template slide uses: its own, else the default, else the built-in look.
     const SlideTemplate& templateFor(const Slide& slide) const;
+    /// How `slide` comes on: its own transition, else its template's.
+    Transition entranceTransitionFor(const Slide& slide) const;
 
     /// The deck's logo and sponsors, placed by templates' Logo and Sponsors
     /// decorations (see Branding.h).

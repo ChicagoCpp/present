@@ -44,6 +44,8 @@ namespace present::code
 
 namespace present::app
 {
+	class InputRecorder;
+	class InputReplayer;
 	class SlideShowWindow;
 
 	/// The editor: slide list (left), slide canvas (centre), slide properties
@@ -55,6 +57,14 @@ namespace present::app
 	public:
 		explicit MainWindow(core::Presentation* presentation, QWidget* parent = nullptr);
 		~MainWindow() override;
+
+		/// Starts the show and replays the input recording at `path` into it
+		/// (Show > Replay Recording, or present --replay <file>).
+		void replayFile(QString const& path);
+
+	protected:
+		/// Remembers the window's size, place and dock layout for next time.
+		void closeEvent(QCloseEvent* event) override;
 
 	private:
 		void createCanvas();
@@ -72,6 +82,13 @@ namespace present::app
 		void addSlide();
 		void deleteSlide();
 		void startSlideShow();
+		/// The show window, created the first time it's needed.
+		SlideShowWindow* slideShowWindow();
+		/// Shows the show window on the projector (a screen other than the editor's).
+		void showSlideShow();
+		/// Starts or stops recording input as the show opens and closes.
+		void slideShowVisibilityChanged(bool visible);
+		void replayRecording();
 		void toggleRemoteViewing(bool enabled);
 		void toggleVirtualCamera(bool enabled);
 		void selectCaptureRegion(QString const& screenName);
@@ -92,11 +109,15 @@ namespace present::app
 		media::VirtualCamera* m_camera;
 		code::CodeLoader* m_codeLoader;
 		SlideShowWindow* m_slideShow = nullptr;
+		InputRecorder* m_recorder = nullptr;
+		InputReplayer* m_replayer = nullptr;
 
 		QQuickWidget* m_canvas = nullptr;
 		QListView* m_slideList = nullptr;
 		QLineEdit* m_titleEdit = nullptr;
 		QComboBox* m_templateCombo = nullptr;
+		/// The slide's entrance transition; the first item follows the template.
+		QComboBox* m_transitionCombo = nullptr;
 		QPlainTextEdit* m_bodyEdit = nullptr;
 		QPlainTextEdit* m_notesEdit = nullptr;
 		QDockWidget* m_notesDock = nullptr;
@@ -111,6 +132,8 @@ namespace present::app
 		QAction* m_addCodeUrl = nullptr;
 		QAction* m_removeCode = nullptr;
 		QAction* m_endSlideShow = nullptr; ///< enabled while the show is visible
+		QAction* m_recordInput = nullptr;  ///< checked: record input in every show
+		QAction* m_stopReplay = nullptr;
 		bool m_syncing = false; ///< true while we push model -> editors, to ignore the echo
 	};
 } // namespace present::app

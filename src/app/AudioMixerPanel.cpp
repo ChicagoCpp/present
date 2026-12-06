@@ -1,5 +1,6 @@
 #include "AudioMixerPanel.h"
 
+#include "present/core/Preferences.h"
 #include "present/media/AudioMixer.h"
 
 #include <QAudioDevice>
@@ -11,7 +12,6 @@
 #include <QMediaDevices>
 #include <QProgressBar>
 #include <QRegularExpression>
-#include <QSettings>
 #include <QSlider>
 
 namespace present::app
@@ -30,24 +30,72 @@ namespace present::app
 			return {};
 		}
 
-		/// Fills `combo` with `devices` (plus an optional "none" entry) and selects
-		/// `wantedId`; returns whether it was found.
-		bool fillDevices(
-			QComboBox* combo, QList<QAudioDevice> const& devices, QByteArray const& wantedId,
-			QString const& noneLabel)
+		/// Marks the item for a remembered device that isn't plugged in.
+		constexpr int kMissingRole = Qt::UserRole + 1;
+
+		QList<core::AvailableDevice> available(QList<QAudioDevice> const& devices)
+		{
+			QList<core::AvailableDevice> result;
+			for (QAudioDevice const& device : devices)
+			{
+				result.append({.id = device.id(), .name = device.description()});
+			}
+			return result;
+		}
+
+		/// Fills `combo` with `devices` (after a "none" entry, if `noneLabel`)
+		/// and selects the user's `preferred` device, or `fallbackId` if they
+		/// haven't picked one. A preferred device that isn't plugged in is listed
+		/// as "not connected" and selected, so the choice isn't lost; the mixer
+		/// gets no device for it until it's back.
+		void fillDevices(QComboBox* combo, QList<QAudioDevice> const& devices,
+						 std::optional<core::PreferredDevice> const& preferred, QByteArray const& fallbackId,
+						 QString const& noneLabel)
 		{
 			combo->clear();
 			if (!noneLabel.isEmpty())
 			{
 				combo->addItem(noneLabel, QByteArray());
 			}
+			int const first = combo->count();
 			for (QAudioDevice const& device : devices)
 			{
 				combo->addItem(device.description(), device.id());
 			}
-			int const index = combo->findData(wantedId);
-			combo->setCurrentIndex(index >= 0 ? index : (noneLabel.isEmpty() ? -1 : 0));
-			return index >= 0;
+			int const none = noneLabel.isEmpty() ? -1 : 0;
+			if (!preferred)
+			{
+				int const index = combo->findData(fallbackId);
+				combo->setCurrentIndex(index >= 0 ? index : none);
+				return;
+			}
+			if (preferred->isNone())
+			{
+				combo->setCurrentIndex(none);
+				return;
+			}
+			if (qsizetype const index = core::findPreferredDevice(available(devices), *preferred); index >= 0)
+			{
+				combo->setCurrentIndex(first + int(index));
+				return;
+			}
+			combo->addItem(QObject::tr("%1 (not connected)")
+							   .arg(preferred->name.isEmpty() ? QObject::tr("Your device") : preferred->name),
+						   preferred->id);
+			combo->setItemData(combo->count() - 1, true, kMissingRole);
+			combo->setCurrentIndex(combo->count() - 1);
+		}
+
+		/// What's picked in `combo`, as a preference ("none": both empty).
+		core::PreferredDevice picked(QComboBox const* combo)
+		{
+			QByteArray const id = combo->currentData().toByteArray();
+			return {.id = id, .name = id.isEmpty() ? QString() : combo->currentText()};
+		}
+
+		bool pickedIsMissing(QComboBox const* combo)
+		{
+			return combo->currentData(kMissingRole).toBool();
 		}
 
 		QSlider* gainSlider()
@@ -107,9 +155,9 @@ namespace present::app
 		layout->addRow(tr("Mix"), m_outputMeter);
 		layout->addRow(m_message);
 
-		QSettings settings;
-		m_micGain->setValue(settings.value("mixer/micGain", 100).toInt());
-		m_mediaGain->setValue(settings.value("mixer/mediaGain", 100).toInt());
+		core::Preferences const preferences;
+		m_micGain->setValue(preferences.micLevel());
+		m_mediaGain->setValue(preferences.videoLevel());
 		m_mixer->setMicGain(m_micGain->value() / 100.0f);
 		m_mixer->setMediaGain(m_mediaGain->value() / 100.0f);
 		refreshDevices();
@@ -136,19 +184,39 @@ namespace present::app
 					applyDevices();
 				}
 			});
+		// Remembered only when the user picks (activated), never when the list
+		// is refilled: an unplugged device mustn't replace their choice.
+		connect(
+			m_input, &QComboBox::activated, this,
+			[this]
+			{
+				if (!pickedIsMissing(m_input))
+				{
+					core::Preferences().setMicrophone(picked(m_input));
+				}
+			});
+		connect(
+			m_output, &QComboBox::activated, this,
+			[this]
+			{
+				if (!pickedIsMissing(m_output))
+				{
+					core::Preferences().setAudioOutput(picked(m_output));
+				}
+			});
 		connect(
 			m_micGain, &QSlider::valueChanged, this,
 			[this](int value)
 			{
 				m_mixer->setMicGain(value / 100.0f);
-				saveSettings();
+				core::Preferences().setMicLevel(value);
 			});
 		connect(
 			m_mediaGain, &QSlider::valueChanged, this,
 			[this](int value)
 			{
 				m_mixer->setMediaGain(value / 100.0f);
-				saveSettings();
+				core::Preferences().setVideoLevel(value);
 			});
 		connect(
 			m_enabled, &QCheckBox::toggled, this,
@@ -184,16 +252,13 @@ namespace present::app
 	void AudioMixerPanel::refreshDevices()
 	{
 		m_refreshing = true;
-		QSettings settings;
-		QByteArray const inputId =
-			m_input->count() ? m_input->currentData().toByteArray()
-							 : settings.value("mixer/input", QMediaDevices::defaultAudioInput().id())
-								   .toByteArray();
-		QByteArray outputId = m_output->count() ? m_output->currentData().toByteArray()
-												: settings.value("mixer/output").toByteArray();
+		core::Preferences preferences;
+		std::optional<core::PreferredDevice> const microphone = preferences.microphone();
+		std::optional<core::PreferredDevice> const output = preferences.audioOutput();
 
 		QList<QAudioDevice> const outputs = QMediaDevices::audioOutputs();
-		if (outputId.isEmpty())
+		QByteArray outputId;
+		if (!output)
 		{
 			// First run: guess a virtual cable by name, never the speakers.
 			static QRegularExpression const virtualName(
@@ -208,8 +273,19 @@ namespace present::app
 				}
 			}
 		}
-		fillDevices(m_input, QMediaDevices::audioInputs(), inputId, tr("(none: video only)"));
-		fillDevices(m_output, outputs, outputId, {});
+		fillDevices(m_input, QMediaDevices::audioInputs(), microphone, QMediaDevices::defaultAudioInput().id(),
+					tr("(none: video only)"));
+		fillDevices(m_output, outputs, output, outputId, {});
+		// A remembered device found again under a new ID (another USB port):
+		// remember the new ID, so the name isn't needed next time.
+		if (microphone && !microphone->isNone() && !pickedIsMissing(m_input) && picked(m_input).id != microphone->id)
+		{
+			preferences.setMicrophone(picked(m_input));
+		}
+		if (output && !pickedIsMissing(m_output) && picked(m_output).id != output->id)
+		{
+			preferences.setAudioOutput(picked(m_output));
+		}
 		m_refreshing = false;
 		applyDevices();
 	}
@@ -220,14 +296,19 @@ namespace present::app
 			findDevice(QMediaDevices::audioInputs(), m_input->currentData().toByteArray()));
 		m_mixer->setOutputDevice(
 			findDevice(QMediaDevices::audioOutputs(), m_output->currentData().toByteArray()));
-		saveSettings();
 		updateWarning();
 	}
 
 	void AudioMixerPanel::updateWarning()
 	{
 		QAudioDevice const output = m_mixer->outputDevice();
-		if (output.isNull())
+		if (pickedIsMissing(m_input) || pickedIsMissing(m_output))
+		{
+			QComboBox const* missing = pickedIsMissing(m_input) ? m_input : m_output;
+			m_message->setText(tr("\"%1\" is your choice but isn't plugged in; it'll be used as soon as it is.")
+								   .arg(missing->currentText().remove(tr(" (not connected)"))));
+		}
+		else if (output.isNull())
 		{
 			m_message->setText(
 				tr("No output chosen. Install a virtual audio cable (e.g. VB-Audio Virtual Cable on "
@@ -255,12 +336,4 @@ namespace present::app
 		m_outputMeter->setValue(int(m_mixer->outputLevel() * 100));
 	}
 
-	void AudioMixerPanel::saveSettings() const
-	{
-		QSettings settings;
-		settings.setValue("mixer/input", m_input->currentData().toByteArray());
-		settings.setValue("mixer/output", m_output->currentData().toByteArray());
-		settings.setValue("mixer/micGain", m_micGain->value());
-		settings.setValue("mixer/mediaGain", m_mediaGain->value());
-	}
 } // namespace present::app

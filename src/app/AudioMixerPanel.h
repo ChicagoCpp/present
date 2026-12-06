@@ -30,7 +30,6 @@ namespace present::app
 		void applyDevices();
 		void updateWarning();
 		void updateLevels();
-		void saveSettings() const;
 
 		media::AudioMixer* m_mixer;
 		QCheckBox* m_enabled = nullptr;

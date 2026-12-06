@@ -64,9 +64,11 @@ namespace present::core {
     };
     /// One slide's content. Deliberately a plain value type: easy to copy, compare and test.
     struct Slide {
-        /// How the slide replaces the one before it. Not played yet: see
-        /// "Slide transitions" in docs/future.md.
-        Transition entranceTransition{};
+        /// How the slide comes on when the presenter moves forward to it: fade
+        /// or slide in from an edge, over the slide before. None: the
+        /// template's (SlideTemplate::transition; see
+        /// Presentation::entranceTransitionFor()).
+        std::optional<Transition> entranceTransition{};
         /// The key of the deck's template this slide uses (Presentation::templates());
         /// empty, or a key the deck doesn't have: the deck's default template.
         QString templateKey{};

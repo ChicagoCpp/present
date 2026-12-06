@@ -4,9 +4,11 @@ qt_add_library(present_core STATIC
     include/present/core/Branding.h
     include/present/core/BulletList.h
     include/present/core/CodeLayout.h
+    include/present/core/InputRecording.h
     include/present/core/LineRange.h
     include/present/core/Markup.h
     include/present/core/PageRect.h
+    include/present/core/Preferences.h
     include/present/core/ScreenCapture.h
     include/present/core/Slide.h
     include/present/core/SourceCode.h
@@ -19,8 +21,10 @@ qt_add_library(present_core STATIC
     include/present/core/SlideTemplate.h
     src/BulletList.cpp
     src/CodeLayout.cpp
+    src/InputRecording.cpp
     src/LineRange.cpp
     src/Markup.cpp
+    src/Preferences.cpp
     src/Presentation.cpp
     src/ScreenCapture.cpp
     src/SlideNavigator.cpp
