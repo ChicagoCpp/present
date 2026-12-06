@@ -293,6 +293,16 @@ namespace present::core
 		return Converter(fonts, none, noBranding).style(style);
 	}
 
+	QString imageFitName(ImageFit fit)
+	{
+		return name(fit);
+	}
+
+	QVariantMap toVariant(Backdrop const& backdrop)
+	{
+		return Converter::backdrop(backdrop);
+	}
+
 	QVariantList toVariant(
 		std::vector<Decoration> const& decorations, QString const& fallbackFontFamily, Branding const& branding)
 	{

@@ -35,6 +35,7 @@ qt_add_qml_module(present
         qml/TextBackdrop.qml
         qml/BulletListView.qml
         qml/ImpactListView.qml
+        qml/ImageDisplayView.qml
         qml/ItemCard.qml
 )
 

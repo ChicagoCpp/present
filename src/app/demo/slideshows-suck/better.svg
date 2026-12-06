@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 600">
+  <!-- We can do better: a rocket on a rainbow trail. -->
+  <g fill="none" stroke-width="22" stroke-linecap="round">
+    <path d="M60 560 C200 520 300 440 380 330" stroke="#e60000"/>
+    <path d="M60 538 C196 498 290 420 364 318" stroke="#e68d00"/>
+    <path d="M60 516 C192 476 280 400 348 306" stroke="#b1e600"/>
+    <path d="M60 494 C188 454 270 380 332 294" stroke="#00e66a"/>
+    <path d="M60 472 C184 432 260 360 316 282" stroke="#00d4e6"/>
+    <path d="M60 450 C180 410 250 340 300 270" stroke="#0047e6"/>
+  </g>
+  <g transform="translate(470 210) rotate(40)">
+    <!-- flame -->
+    <path d="M-34 150 Q0 250 34 150 Z" fill="#f59e0b"/>
+    <path d="M-18 150 Q0 210 18 150 Z" fill="#fde047"/>
+    <!-- fins -->
+    <path d="M-50 70 L-100 150 L-50 140 Z" fill="#dc2626"/>
+    <path d="M50 70 L100 150 L50 140 Z" fill="#dc2626"/>
+    <!-- body -->
+    <path d="M0 -160 C70 -90 64 60 50 150 L-50 150 C-64 60 -70 -90 0 -160 Z" fill="#f8fafc" stroke="#0f172a" stroke-width="8"/>
+    <path d="M0 -160 C30 -130 44 -100 50 -80 L-50 -80 C-44 -100 -30 -130 0 -160 Z" fill="#dc2626"/>
+    <circle cx="0" cy="-10" r="30" fill="#7dd3fc" stroke="#0f172a" stroke-width="8"/>
+  </g>
+  <!-- stars -->
+  <g fill="#f59e0b">
+    <path d="M660 90 l10 26 l28 2 l-22 18 l8 27 l-24 -15 l-24 15 l8 -27 l-22 -18 l28 -2 z"/>
+    <path d="M700 300 l6 16 l17 1 l-13 11 l5 16 l-15 -9 l-15 9 l5 -16 l-13 -11 l17 -1 z"/>
+    <path d="M560 40 l6 16 l17 1 l-13 11 l5 16 l-15 -9 l-15 9 l5 -16 l-13 -11 l17 -1 z"/>
+  </g>
+</svg>

@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 800 600">
+  <!-- Frequent slide duplication: the same slide, copied over and over, each
+       a little different, to fake an animation. -->
+  <defs>
+    <g id="slide">
+      <rect width="420" height="236" rx="12" fill="#ffffff" stroke="#94a3b8" stroke-width="4"/>
+      <rect x="28" y="26" width="220" height="24" rx="12" fill="#0f172a"/>
+      <rect x="28" y="62" width="60" height="6" rx="3" fill="#2563eb"/>
+      <rect x="28" y="90" width="364" height="120" rx="8" fill="#1e293b"/>
+      <rect x="44" y="106" width="180" height="12" rx="6" fill="#7dd3fc"/>
+      <rect x="44" y="130" width="250" height="12" rx="6" fill="#a5b4fc"/>
+      <rect x="44" y="154" width="150" height="12" rx="6" fill="#86efac"/>
+      <rect x="44" y="178" width="210" height="12" rx="6" fill="#fca5a5"/>
+    </g>
+  </defs>
+  <use xlink:href="#slide" transform="translate(60 40)" opacity="0.35"/>
+  <use xlink:href="#slide" transform="translate(110 95)" opacity="0.5"/>
+  <use xlink:href="#slide" transform="translate(160 150)" opacity="0.65"/>
+  <use xlink:href="#slide" transform="translate(210 205)" opacity="0.8"/>
+  <use xlink:href="#slide" transform="translate(260 260)"/>
+  <!-- the one line that differs on each copy -->
+  <rect x="298" y="390" width="372" height="26" rx="4" fill="#facc15" opacity="0.45"/>
+  <!-- copy icons -->
+  <g fill="#ffffff" stroke="#2563eb" stroke-width="6" stroke-linejoin="round">
+    <rect x="610" y="70" width="80" height="96" rx="10"/>
+    <rect x="640" y="100" width="80" height="96" rx="10"/>
+  </g>
+  <text x="600" y="250" font-family="Segoe UI, sans-serif" font-size="56" font-weight="700" fill="#2563eb">×5</text>
+</svg>

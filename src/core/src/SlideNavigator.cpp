@@ -220,6 +220,16 @@ QVariantList SlideNavigator::impactLists() const {
     return lists;
 }
 
+QVariantList SlideNavigator::imageDisplays() const {
+    const Slide slide = currentSlide();
+    const int current = step();
+    QVariantList displays;
+    for (const ImageDisplay& display : slide.imageDisplays) {
+        displays.append(toVariant(display, slide.bullets, current));
+    }
+    return displays;
+}
+
 int SlideNavigator::stepCountOf(int index) const {
     return m_presentation && m_presentation->isValidIndex(index)
                ? int(m_presentation->slide(index).steps().size())

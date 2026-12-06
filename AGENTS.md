@@ -142,7 +142,12 @@ Each entry lists what was asked, what was decided, and where it lives.
   - "curtain" is just `assets/curtains.jpg`: no text, logo or footer. It
     fades in over 1.5 s. The demo's second slide uses it, so the title
     fades into the curtain, and "Slideshows Suck" opens it with a 2.2 s
-    split down the middle.
+    split down the middle. The split plays `src/app/demo/swoosh.wav`
+    (asked: "a swoosh as the curtains open", part of the transition). It
+    was synthesized by `scripts/make_swoosh.ps1`: band-passed noise whose
+    loudness and pitch follow the InOutCubic speed of the halves, so it
+    swells to the middle of the move. Pass `-Seconds` to match another
+    `durationMs`.
 - Background images decode at the size they're shown (`sourceSize`, which
   keeps the crop for "cover"), not their own size. The 7001×4001 curtain
   photo would otherwise be about 110 MB per engine, and slow enough to
@@ -240,6 +245,42 @@ The owner's spec for this "source control widget":
     the transition. `SlideView.soundsEnabled` is turned off on the editor
     canvas while the show is visible (`MainWindow::
     slideShowVisibilityChanged`), so each sound plays once.
+
+### Image displays (`core/ImageDisplay.h`, `ImageDisplayView.qml`)
+- **Asked:** visuals to go with bullets. A bullet can reference an image,
+  and a new image-display widget on the slide swaps to the image of each
+  bullet as it's revealed, cycling through visuals per bullet.
+- **Bullet side:** `Bullet::image` (a `QUrl`).
+  - Short form: fields after a `|`, as impact lists have, e.g.
+    `[left] Frequent slide duplication | image: duplication.svg`. `\|` is a
+    literal pipe, and unknown fields are warned about and ignored.
+  - An absolute path becomes a file URL (so `C:/...` isn't read as scheme
+    "c"). A URL keeps its scheme. Anything else stays a relative URL.
+- **Display side:** `Slide::imageDisplays`, each an `ImageDisplay`:
+  - `bounds`: default `kDefaultBounds`, the right of the page. Pair it with
+    `BulletList::bounds = ImageDisplay::kBulletsBeside`.
+  - `fit`, and `image` (shown before any picture).
+  - `list`: restrict to one bullet list; default all lists.
+  - `folder`: relative pictures resolve against it.
+  - `change`: the transition, default fade 450 ms.
+  - `panel`: a `Backdrop`, padding inside.
+- **Rule: "hold last state".** `imageAt()` gives the picture of the bullet
+  with the highest step ≤ the current step that has one. Of two at the
+  same step, the later one wins. A bullet with no picture leaves the
+  previous one up.
+- **QML:** `navigator.imageDisplays` (NOTIFY `lookChanged`, which also
+  fires on steps) carries each display's `image` for the current step.
+  `ImageDisplayView` keeps two `Image` layers:
+  - On a forward step it loads the new picture, *waits for it to load*,
+    then plays the change. The new picture comes in by fade, slides in from
+    a side (clipped to the box), or pops (other kinds fade), while the old
+    one fades out.
+  - Going back, or arriving at the slide, cuts, like bullets.
+  - "Forward" is the same slide with a higher `stepIndex` than when it
+    last looked.
+- **Demo:** "Slideshows Suck" has a picture per bullet: hand-made SVGs in
+  `src/app/demo/slideshows-suck/` on a white card. They're placeholders the
+  owner may replace.
 
 ### Impact lists (`core/ImpactList.h`, `core/ItemTemplate.h`, `ImpactListView.qml`, `ItemCard.qml`)
 - **Asked:** a list like bullets, but each item displays "with impact".

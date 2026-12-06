@@ -154,6 +154,19 @@ could edit that short form in a text box, like the body.
 `BulletList::markers` holds marker strings per level; numbers ("1.", "a)")
 would need a marker that counts.
 
+### Image displays: what's next
+A bullet's `| image:` picture shows in the slide's `ImageDisplay`. Ideas:
+- **Editor UI**: add or move a display, and pick a bullet's picture,
+  from the Slide panel. Today both are set in code only.
+- **Video or a live capture per bullet**: a `| video:` field, played in the
+  display. This would reuse `VideoClip.qml`, with one player per display.
+- **Captions**: a `| caption:` field drawn under the picture.
+- **Per-bullet transition for its picture**: e.g. `| image: x.png left`.
+  Today the display's `change` transition is used for every picture.
+- **Clearing**: `| image: none` to empty the display at a bullet. Today a
+  bullet without a picture keeps the one before.
+- **Remote viewers**: audience browsers don't show displays.
+
 ## Impact lists
 
 Impact lists, item templates and transition sounds are in place

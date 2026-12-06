@@ -1,6 +1,7 @@
 #include "present/core/BulletList.h"
 
 #include <QDebug>
+#include <QDir>
 #include <QList>
 
 namespace present::core
@@ -18,6 +19,41 @@ namespace present::core
 				}
 			}
 			return text;
+		}
+
+		/// The text, then each field after a "|"; "\|" is a "|" in the text.
+		QStringList parts(QStringView text)
+		{
+			QStringList result{QString()};
+			for (qsizetype i = 0; i < text.size(); ++i)
+			{
+				if (text[i] == u'\\' && i + 1 < text.size() && text[i + 1] == u'|')
+				{
+					result.back() += u'|';
+					++i;
+				}
+				else if (text[i] == u'|')
+				{
+					result.append(QString());
+				}
+				else
+				{
+					result.back() += text[i];
+				}
+			}
+			return result;
+		}
+
+		/// A picture's location as written: a URL with a scheme, an absolute
+		/// path, or a path relative to wherever the display says.
+		QUrl pictureLocation(QString const& written)
+		{
+			if (QDir::isAbsolutePath(written))
+			{
+				return QUrl::fromLocalFile(written); // "C:/..." too, which QUrl would read as scheme "c"
+			}
+			// "https://...", "qrc:/...", or a relative path (a URL with no scheme).
+			return QUrl(written);
 		}
 	} // namespace
 
@@ -73,7 +109,22 @@ namespace present::core
 				}
 			}
 
-			bullet.text = withoutMarker(rest).trimmed().toString();
+			QStringList const fields = parts(rest);
+			bullet.text = withoutMarker(fields.front()).trimmed().toString();
+			for (qsizetype f = 1; f < fields.size(); ++f)
+			{
+				QString const field = fields[f].trimmed();
+				qsizetype const colon = field.indexOf(u':');
+				QString const name = colon > 0 ? field.left(colon).trimmed() : QString();
+				if (name.compare(QStringLiteral("image"), Qt::CaseInsensitive) == 0)
+				{
+					bullet.image = pictureLocation(field.mid(colon + 1).trimmed());
+				}
+				else
+				{
+					qWarning() << "present: ignoring" << field << "in bullet" << line.toString();
+				}
+			}
 			bullet.step = step;
 			result.push_back(bullet);
 			nextStep = step + 1;

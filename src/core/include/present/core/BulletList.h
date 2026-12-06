@@ -7,6 +7,7 @@
 #include <QString>
 #include <QStringList>
 #include <QStringView>
+#include <QUrl>
 
 #include <optional>
 #include <vector>
@@ -26,6 +27,10 @@ namespace present::core
 		int level = 0;
 		/// How it appears at its step.
 		Transition transition;
+		/// A picture to go with it, shown in the slide's image display
+		/// (ImageDisplay.h) once the bullet is shown; empty: none. A relative
+		/// path is resolved against the display's folder.
+		QUrl image;
 
 		friend bool operator==(Bullet const&, Bullet const&) = default;
 	};
@@ -63,6 +68,13 @@ namespace present::core
 	///   "[type] ..."     typed in, at the next step
 	///   "[5 fade] ..."   at step 5, fading in
 	///   "[0] ..."        shown from the start
+	///
+	/// and fields after a "|" that say more about the bullet:
+	///
+	///   "[left] Frequent slide duplication | image: duplication.svg"
+	///
+	/// "image" is its picture (Bullet::image): a file path, relative or not,
+	/// or a URL ("https://...", "qrc:/..."). Write "\|" for a "|" in the text.
 	///
 	/// Transition names are as transitionKindName(). Blank lines are skipped.
 	std::vector<Bullet> bullets(QStringView text, Transition transition = {}, int firstStep = 1);

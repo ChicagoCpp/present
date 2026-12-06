@@ -251,9 +251,14 @@ namespace
 			{
 				.chapter = present::core::Chapter{.title = QStringLiteral("Why present")},
 				// The curtain before it parts at the middle, the halves sliding off
-				// to the sides.
+				// to the sides, with a swoosh that swells and fades with their speed
+				// (scripts/make_swoosh.ps1 makes it to match the 2.2 s).
 				.entranceTransition = present::core::Transition{
-					.kind = present::core::Transition::Kind::Split, .durationMs = 2200, .splitAt = 0.5},
+					.kind = present::core::Transition::Kind::Split,
+					.durationMs = 2200,
+					.splitAt = 0.5,
+					.sound = QUrl::fromLocalFile(QStringLiteral(PRESENT_SOURCE_DIR "/src/app/demo/swoosh.wav")),
+				},
 				.title = QStringLiteral("Slideshows Suck"),
 				.subtitle = QStringLiteral(""),
 			 	.notes = QStringLiteral(
@@ -270,13 +275,15 @@ namespace
 					u"What will happen if I let online attendees play audio? Who is going to moderate bad actors?\n"
 					u"How many adaptors will I need?\n"
 					u"[5] Lot's of manual operations meandering through UIs\n"),
+				// Each bullet brings its own picture into the image display on the
+				// right (the list is narrowed to the left to make room).
 				.bullets = {
 					present::core::BulletList{
 						.items = present::core::bullets(
-							u"[fade] Cumbersome to create\n"
-							u"[left] Frequent slide duplication\n"
-							u"[right] Cascading changes upstream\n"
-							u"[bottom] Lack media support\n"
+							u"[fade] Cumbersome to create | image: cumbersome.svg\n"
+							u"[left] Frequent slide duplication | image: duplication.svg\n"
+							u"[right] Cascading changes upstream | image: cascade.svg\n"
+							u"[bottom] Lack media support | image: media.svg\n"
 							// A rainbow, a colour per character, from red (W) to blue (!);
 							// typing counts only the characters, not the tags.
 							u"[type] <font color=\"#e60000\">W</font><font color=\"#e64700\">e</font> "
@@ -286,7 +293,15 @@ namespace
 							u"<font color=\"#00e623\">b</font><font color=\"#00e66a\">e</font>"
 							u"<font color=\"#00e6b1\">t</font><font color=\"#00d4e6\">t</font>"
 							u"<font color=\"#008de6\">e</font><font color=\"#0047e6\">r</font>"
-							u"<font color=\"#0000e6\">!</font>")
+							u"<font color=\"#0000e6\">!</font> | image: better.svg"),
+						.bounds = present::core::ImageDisplay::kBulletsBeside,
+					},
+				},
+				.imageDisplays = {
+					present::core::ImageDisplay{
+						.folder = QUrl::fromLocalFile(QStringLiteral(PRESENT_SOURCE_DIR "/src/app/demo/slideshows-suck/")),
+						.panel = {.color = QStringLiteral("#ffffff"), .opacity = 1.0, .padding = 24.0, .cornerRadius = 18.0,
+								  .borderColor = QStringLiteral("#e2e8f0"), .borderWidth = 3.0},
 					},
 				},
 			}
@@ -325,10 +340,26 @@ namespace
 				},
 			}
 		);
+		deck.appendSlide(
+			{
+				.chapter = present::core::Chapter{.title = QStringLiteral("Features")},
+				.entranceTransition = present::core::Transition{.kind = present::core::Transition::Kind::SlideFromBottom},
+				.title = QStringLiteral("Feature Ideas"),
+				.notes = QStringLiteral("Let's take a look at some of the features we might utilize"),
+				.bullets = {
+					present::core::BulletList{
+						.items = present::core::bullets(
+							u""),
+					},
+				},
+			}
+		);
+
 		// Each bullet at its own step, with its own transition; see BulletList.h
 		// for the short form.
 		deck.appendSlide(
 			{
+				.chapter = present::core::Chapter{.title = QStringLiteral("Features")},
 				.entranceTransition = present::core::Transition{.kind = present::core::Transition::Kind::SlideFromBottom},
 				.title = QStringLiteral("Bulleted Lists"),
 				.notes = QStringLiteral(
@@ -353,7 +384,7 @@ namespace
 		);
 		deck.appendSlide(
 			{
-				.chapter = present::core::Chapter{.title = QStringLiteral("Live content")},
+				.chapter = present::core::Chapter{.title = QStringLiteral("Features")},
 				.entranceTransition = {},
 				.title = QStringLiteral("Screen Capture"),
 				.subtitle = QStringLiteral(""),
@@ -364,6 +395,8 @@ namespace
 		);
 		deck.appendSlide(
 			{
+				.chapter = present::core::Chapter{.title = QStringLiteral("Features")},
+				.entranceTransition = {},
 				.title = QStringLiteral("Video"),
 				.notes = QStringLiteral("Demonstrating an embedded video; click it, or press K/P in the show, to play"),
 				.video = present::core::Video{
@@ -378,7 +411,8 @@ namespace
 		// usage.cpp (2), then Steps.h again (3) before moving to the next slide.
 		deck.appendSlide(
 			{
-				.chapter = present::core::Chapter{.title = QStringLiteral("Code")},
+				.chapter = present::core::Chapter{.title = QStringLiteral("Features")},
+				.entranceTransition = {},
 				.templateKey = QStringLiteral("code"),
 				.title = QStringLiteral("Code Walkthrough"),
 				.notes = QStringLiteral(
@@ -418,8 +452,7 @@ namespace
 		);
 		deck.appendSlide(
 			{
-				.chapter = present::core::Chapter{.title = QStringLiteral("Looks")},
-				// Its own transition, instead of the template's slide from the right.
+				.chapter = present::core::Chapter{.title = QStringLiteral("Features")},
 				.entranceTransition = present::core::Transition{.kind = present::core::Transition::Kind::Fade, .durationMs = 700},
 				.templateKey = QStringLiteral("busy"),
 				.title = QStringLiteral("Text Over Pictures"),
@@ -429,6 +462,57 @@ namespace
 					"The title's backdrop hugs its text; the body's fills its box; the footer's "
 					"runs along the bottom."),
 				.notes = QStringLiteral("Template \"busy\": TextStyle::backdrop on the title, body and footer."),
+			}
+		);
+
+		// Choices
+		deck.appendSlide(
+			{
+				.chapter = present::core::Chapter{.title = QStringLiteral("Choices")},
+				.entranceTransition = present::core::Transition{.kind = present::core::Transition::Kind::SlideFromBottom},
+				.title = QStringLiteral("Tool Choices"),
+				.notes = QStringLiteral(
+					u"[1] That's not to say we dont have use for other languages, but this is a project centered on building C++ experience, so C++ should be the main language.\n"
+					u"[5] Technologies for handling audio and video output for a better VC experience. Minimally implemented at the moment.\n"
+					u""),
+				.bullets = {
+					present::core::BulletList{
+						.items = present::core::bullets(
+							u"C++, of course\n"
+							u"Qt, cpp-httplib, Google Test\n"
+							u"cmake + ninja\n"
+							u"Windows, Linux, Mac\n"
+							u"VB-Cable, PipeWire, BlackHole, Windows Media Foundation\n"
+							u"VSCode\n"),
+					},
+				},
+			}
+		);
+		deck.appendSlide(
+			{
+				.chapter = present::core::Chapter{.title = QStringLiteral("Choices")},
+				.entranceTransition = present::core::Transition{.kind = present::core::Transition::Kind::SlideFromLeft},
+				.title = QStringLiteral("Design Philosophies"),
+				.notes = QStringLiteral(
+					u"[1] We're here to learn. Building on projects that we can potentially help out on, is consistent with our own goals.\n"
+					u"[2] Obviously, there's a lot of other options for creating slides. A lot of this could probably be replaced with off-the-shelf components. But where's the fun, adventure, and reward of that? If you have an idea on a better way to build a thing, try it out! Worst case scenario, it doesn't work well and it becomes a story on a branch."
+					u"[3] Failure is certainly an option. You can learn as much or more from failing as from success. The risk of failure coincides with the guarantee of experience, so you still win."
+					u"[4] My first boss told me once, \"don\'t be clever\". I was appalled. I get what he meant to convey, but that's not the goal here. This is a place to experiment and show off what can be done.\n"
+					u"[5] I'm not kicking this off for people to kick each other. Bring your best attitude with you so that everyone can feel welcome to contribute"
+					u"[6] To be honest, if this is successful, there's a good chance someone will come by at some point and replace your hard work with their hardwork. That doesn't erase the experience you gained, however, so try to be happy for their experience, as well"
+					u"[7] I'm not going to be subtle about this: We want to hear what you learn! If you create something cool, please raise your hand to do a talk on it. Never given a talk before? We have many people here who have, and I'm sure we can find you a mentor, if needed."),
+				.bullets = {
+					present::core::BulletList{
+						.items = present::core::bullets(
+							u"[fade] Everything open-source where possible\n"
+							u"[fade] It's ok to re-invent the wheel\n"
+							u"[right] Be brave\n"
+							u"[right] Be clever\n"
+							u"[right] Be aggresively welcoming\n"
+							u"[right] Be humble\n"
+							u"[bottom] Share what you learned!"),
+					},
+				},
 			}
 		);
 

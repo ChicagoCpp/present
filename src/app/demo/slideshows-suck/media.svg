@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 600">
+  <!-- Lack media support: which plug? will the room hear the video? will the
+       meeting? A tangle of cables, and a speaker that says no. -->
+  <g fill="none" stroke-width="14" stroke-linecap="round">
+    <path d="M90 520 C160 300 420 520 360 330 S520 160 640 240" stroke="#334155"/>
+    <path d="M120 120 C260 260 160 420 380 400 S600 520 700 420" stroke="#64748b"/>
+    <path d="M60 300 C220 180 300 140 420 220 S560 360 700 120" stroke="#94a3b8"/>
+  </g>
+  <!-- plugs: HDMI, USB-C and a 3.5 mm jack -->
+  <g transform="translate(640 240) rotate(-20)">
+    <rect x="-10" y="-34" width="70" height="68" rx="8" fill="#334155"/>
+    <path d="M60 -26 L100 -26 L92 26 L68 26 L60 18 Z" fill="#cbd5e1" stroke="#334155" stroke-width="4"/>
+    <text x="-2" y="10" font-family="Segoe UI, sans-serif" font-size="20" font-weight="700" fill="#ffffff">HDMI</text>
+  </g>
+  <g transform="translate(700 420) rotate(40)">
+    <rect x="-10" y="-24" width="64" height="48" rx="10" fill="#64748b"/>
+    <rect x="54" y="-14" width="40" height="28" rx="14" fill="#cbd5e1" stroke="#64748b" stroke-width="4"/>
+    <text x="-2" y="8" font-family="Segoe UI, sans-serif" font-size="18" font-weight="700" fill="#ffffff">USB-C</text>
+  </g>
+  <g transform="translate(700 120) rotate(-50)">
+    <rect x="-10" y="-16" width="60" height="32" rx="8" fill="#94a3b8"/>
+    <rect x="50" y="-6" width="56" height="12" rx="6" fill="#e2e8f0" stroke="#94a3b8" stroke-width="3"/>
+  </g>
+  <!-- a speaker, crossed out -->
+  <g transform="translate(150 150)">
+    <circle cx="60" cy="60" r="96" fill="#ffffff" stroke="#dc2626" stroke-width="10"/>
+    <path d="M10 36 L42 36 L82 4 L82 116 L42 84 L10 84 Z" fill="#0f172a"/>
+    <path d="M96 36 q20 24 0 48 M112 20 q36 40 0 80" fill="none" stroke="#0f172a" stroke-width="8" stroke-linecap="round"/>
+    <path d="M-8 -8 L128 128" stroke="#dc2626" stroke-width="12" stroke-linecap="round"/>
+  </g>
+  <text x="430" y="560" font-family="Segoe UI, sans-serif" font-size="64" font-weight="800" fill="#dc2626">???</text>
+</svg>

@@ -311,6 +311,12 @@ namespace present::core
 	/// becomes `fallbackFontFamily` (usually the template's).
 	QVariantMap toVariant(TextStyle const& style, QString const& fallbackFontFamily);
 
+	/// "stretch", "contain", "cover" or "tile", as QML reads an image's fit.
+	QString imageFitName(ImageFit fit);
+
+	/// A backdrop (or panel) for QML, as in a text style's "backdrop".
+	QVariantMap toVariant(Backdrop const& backdrop);
+
 	/// Decorations for QML, as in the template's map ("decorations"), with no
 	/// placeholders filled (e.g. an item template's parts; see ItemTemplate.h).
 	QVariantList toVariant(std::vector<Decoration> const& decorations, QString const& fallbackFontFamily,

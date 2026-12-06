@@ -44,6 +44,7 @@ Rectangle {
     readonly property string fontFamily: look.fontFamily || ""
     readonly property var bulletLists: navigator ? navigator.bulletLists : []
     readonly property var impactLists: navigator ? navigator.impactLists : []
+    readonly property var imageDisplays: navigator ? navigator.imageDisplays : []
 
     readonly property bool showsCapture: navigator !== null && navigator.hasScreenCapture
     readonly property bool showsVideo: navigator !== null && navigator.hasVideo
@@ -279,6 +280,19 @@ Rectangle {
                     list: root.bulletLists[index] ?? ({})
                     navigator: root.navigator
                     sounds: root.activeSounds
+                    pageWidth: page.width
+                    pageHeight: page.height
+                }
+            }
+
+            // Image displays: the latest revealed bullet's picture, changing as
+            // bullets come in; by position, like the lists.
+            Repeater {
+                model: root.imageDisplays.length
+                delegate: ImageDisplayView {
+                    required property int index
+                    display: root.imageDisplays[index] ?? ({})
+                    navigator: root.navigator
                     pageWidth: page.width
                     pageHeight: page.height
                 }

@@ -54,6 +54,10 @@ class SlideNavigator : public QObject {
     ///             scale, step, transition (toVariant(Transition), the kind
     ///             override applied), card (toVariant(ItemTemplate)) }]
     Q_PROPERTY(QVariantList impactLists READ impactLists NOTIFY lookChanged)
+    /// The current slide's image displays (ImageDisplay.h), each a map:
+    ///   bounds, fit, image (the picture at the current step; empty: none),
+    ///   transition (how a new picture comes in), panel
+    Q_PROPERTY(QVariantList imageDisplays READ imageDisplays NOTIFY lookChanged)
     /// How the current slide comes on (Presentation::entranceTransitionFor()),
     /// as toVariant(Transition) gives it. Views play it when the presenter
     /// moves forward onto the slide.
@@ -93,6 +97,7 @@ public:
     QVariantMap look() const;
     QVariantList bulletLists() const;
     QVariantList impactLists() const;
+    QVariantList imageDisplays() const;
     QVariantMap entranceTransition() const;
     QVariantMap chapter() const;
 
