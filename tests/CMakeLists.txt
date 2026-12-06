@@ -8,15 +8,19 @@ add_executable(present_tests
     core/PresentationTest.cpp
     core/ScreenCaptureTest.cpp
     core/SlideNavigatorTest.cpp
+    core/VideoTest.cpp
     media/AudioDspTest.cpp
+    media/VirtualCameraTest.cpp
     remote/SlideStateTest.cpp
     remote/RemoteServerTest.cpp
+    vcam/SharedFrameTest.cpp
 )
 target_include_directories(present_tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
 target_link_libraries(present_tests PRIVATE
     present::core
     present::remote
     present::media
+    present::vcam_protocol
     httplib::httplib     # used as an HTTP client in RemoteServerTest
     Qt6::WebSockets
     GTest::gmock         # GoogleMock matchers; also pulls in GTest::gtest

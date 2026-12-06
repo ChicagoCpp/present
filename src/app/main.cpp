@@ -1,8 +1,10 @@
 #include "MainWindow.h"
 #include "present/core/Presentation.h"
 #include "present/core/ScreenCapture.h"
+#include "present/core/Slide.h"
 
 #include <QApplication>
+#include <QUrl>
 
 namespace
 {
@@ -30,6 +32,17 @@ namespace
 			 	.body = QStringLiteral(""),
 			 	.notes = QStringLiteral("Demonstrating a screen capture widget for embedding other programs or just regions of them"),
 				.screenCapture = present::core::ScreenCapture{ .bounds={.1,.1,.8,.8}}
+			}
+		);
+		deck.appendSlide(
+			{
+				.title = QStringLiteral("Video"),
+				.notes = QStringLiteral("Demonstrating an embedded video; click it, or press K/P in the show, to play"),
+				.video = present::core::Video{
+					.location = QUrl::fromLocalFile(
+						QStringLiteral(PRESENT_ASSETS_DIR "/AI-Accelerated Model-Driven Development.mp4")),
+					.bounds = {.x = 0.1, .y = 0.1, .width = 0.8, .height = 0.8},
+				}
 			}
 		);
 		// Processing pipeline

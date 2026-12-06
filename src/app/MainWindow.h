@@ -32,6 +32,7 @@ namespace present::media
 {
 	class AudioMixer;
 	class VideoPlayer;
+	class VirtualCamera;
 } // namespace present::media
 
 namespace present::app
@@ -59,6 +60,7 @@ namespace present::app
 		void deleteSlide();
 		void startSlideShow();
 		void toggleRemoteViewing(bool enabled);
+		void toggleVirtualCamera(bool enabled);
 		void selectCaptureRegion(QString const& screenName);
 		void addVideoFromUrl();
 		void addVideoFile();
@@ -70,6 +72,7 @@ namespace present::app
 		capture::CaptureManager* m_capture;
 		media::VideoPlayer* m_player;
 		media::AudioMixer* m_mixer;
+		media::VirtualCamera* m_camera;
 		SlideShowWindow* m_slideShow = nullptr;
 
 		QQuickWidget* m_canvas = nullptr;

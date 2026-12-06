@@ -42,6 +42,7 @@ qt_standard_project_setup(REQUIRES ${PRESENT_QT_MINIMUM})
 add_subdirectory(src/core)     # document model; depends only on QtCore
 add_subdirectory(src/remote)   # HTTP + WebSocket server for audience browsers
 add_subdirectory(src/capture)  # live screen/window/region mirroring (Qt Multimedia)
+add_subdirectory(src/vcam)     # virtual camera: app/camera protocol; Windows camera DLL
 add_subdirectory(src/media)    # video playback and microphone + video audio mixing
 add_subdirectory(src/app)      # the Qt Widgets + Qt Quick application
 

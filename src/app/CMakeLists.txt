@@ -33,7 +33,14 @@ target_link_libraries(present PRIVATE
     Qt6::Quick
     Qt6::QuickWidgets
 )
-target_compile_definitions(present PRIVATE PRESENT_VERSION="${PROJECT_VERSION}")
+target_compile_definitions(present PRIVATE
+    PRESENT_VERSION="${PROJECT_VERSION}"
+    # Demo media for the built-in deck (main.cpp), found in the source tree.
+    PRESENT_ASSETS_DIR="${PROJECT_SOURCE_DIR}/assets")
+if(TARGET present_vcam)
+    # Build the camera DLL with the app; scripts/register_vcam.ps1 installs it.
+    add_dependencies(present present_vcam)
+endif()
 present_enable_warnings(present)
 
 set_target_properties(present PROPERTIES

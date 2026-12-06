@@ -6,8 +6,8 @@ and don't send the sound of a video you play. `present` works around both:
 - **Virtual microphone:** the **Audio Mixer** dock mixes your microphone with
   the sound of the slide's video and plays the mix into a virtual audio device.
   The meeting app uses that device's other end as its microphone.
-- **Virtual camera** *(in progress)*: the slide's video is sent to a virtual
-  camera at full frame rate, which the meeting app uses as its camera.
+- **Virtual camera** (Windows 11 so far): the slide's video is sent to a
+  virtual camera at full frame rate, which the meeting app uses as its camera.
 
 Wear headphones. If the video plays through speakers, your real microphone
 picks it up and the meeting hears it twice.
@@ -62,12 +62,34 @@ microphone. BlackHole is GPL, so `present` doesn't bundle it.
 
 Use `v4l2loopback`. Sending to it from `present` isn't written yet.
 
-### Windows
+### Windows (11)
 
-`present` will register its own camera through Windows'
-`MFCreateVirtualCamera` (Windows 11). Until then, OBS Studio works: in OBS,
-add a **Window Capture** of `present`'s slide-show window, click
-**Start Virtual Camera**, and choose **OBS Virtual Camera** in the meeting app.
+`present` has its own camera. The camera's code (`src/vcam`, built as
+`present_vcam.dll`) is loaded by Windows' Frame Server service, which can't
+read your build folder. So install it once, from an administrator
+PowerShell, after building:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File scripts\register_vcam.ps1
+```
+
+This copies the DLL to `C:\Program Files\present\` and registers it. Run it
+again whenever `src/vcam` changes; `-Unregister` removes it.
+
+Then, in `present`, tick **Show → Send Video to Virtual Camera**. A camera
+called **present (Windows Virtual Camera)** appears until you untick it or
+quit. Choose it in the meeting app. It shows the current slide's video at
+1920×1080, 30 fps (letterboxed), and black when the slide has no video.
+
+How it works: `present` creates the camera with `MFCreateVirtualCamera`. Once
+an app opens the camera, the DLL creates shared memory
+(`Global\present-virtual-camera`), and `present` writes each picture there
+(see `src/vcam/include/present/vcam/SharedFrame.h`). For the DLL's log
+messages, run Sysinternals DebugView as administrator and tick
+**Capture Global Win32**.
+
+OBS Studio is an alternative: add a **Window Capture** of `present`'s
+slide-show window and click **Start Virtual Camera**.
 
 ### macOS
 

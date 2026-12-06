@@ -8,6 +8,7 @@
 #include "present/core/SlideNavigator.h"
 #include "present/media/AudioMixer.h"
 #include "present/media/VideoPlayer.h"
+#include "present/media/VirtualCamera.h"
 #include "present/remote/RemoteServer.h"
 
 #include <QAction>
@@ -27,6 +28,7 @@
 #include <QQuickItem>
 #include <QQuickWidget>
 #include <QScreen>
+#include <QSignalBlocker>
 #include <QStatusBar>
 #include <QStringList>
 #include <QToolBar>
@@ -41,9 +43,16 @@ namespace present::app
 		, m_capture(new capture::CaptureManager(presentation, m_navigator, this))
 		, m_player(new media::VideoPlayer(m_navigator, this))
 		, m_mixer(new media::AudioMixer(this))
+		, m_camera(new media::VirtualCamera(this))
 	{
-		// The video's sound also goes into the microphone mix.
+		// The video's sound also goes into the microphone mix, and its picture
+		// to the virtual camera.
 		connect(m_player, &media::VideoPlayer::audioBuffer, m_mixer, &media::AudioMixer::addMediaAudio);
+		connect(m_player, &media::VideoPlayer::videoFrame, m_camera, &media::VirtualCamera::showFrame);
+		connect(
+			m_camera, &media::VirtualCamera::error, this,
+			[this](QString const& message)
+			{ QMessageBox::warning(this, tr("Virtual Camera"), message); });
 		setWindowTitle(QStringLiteral("present"));
 		createCanvas();
 		createDocks();
@@ -180,6 +189,21 @@ namespace present::app
 		QAction* remote = showMenu->addAction(tr("Start &Remote Viewing"));
 		remote->setCheckable(true);
 		connect(remote, &QAction::toggled, this, &MainWindow::toggleRemoteViewing);
+		if (media::VirtualCamera::isAvailable())
+		{
+			QAction* camera = showMenu->addAction(tr("Send Video to Virtual &Camera"));
+			camera->setCheckable(true);
+			camera->setToolTip(tr("Adds a camera named \"present\" that meeting apps can choose; "
+								  "it shows the current slide's video"));
+			connect(camera, &QAction::toggled, this, &MainWindow::toggleVirtualCamera);
+			connect(
+				m_camera, &media::VirtualCamera::runningChanged, camera,
+				[this, camera]
+				{
+					QSignalBlocker const block(camera);
+					camera->setChecked(m_camera->isRunning());
+				});
+		}
 
 		QMenu* helpMenu = menuBar()->addMenu(tr("&Help"));
 		helpMenu->addAction(
@@ -318,6 +342,22 @@ namespace present::app
 			urls << url.toString();
 		}
 		m_remoteStatus->setText(tr("Audience URL: %1").arg(urls.join(QStringLiteral("  |  "))));
+	}
+
+	void MainWindow::toggleVirtualCamera(bool enabled)
+	{
+		if (!enabled)
+		{
+			m_camera->stop();
+			statusBar()->showMessage(tr("Virtual camera off"), 5000);
+			return;
+		}
+		if (m_camera->start())
+		{
+			statusBar()->showMessage(
+				tr("Virtual camera on: choose \"present\" as the camera in your meeting app"),
+				10000);
+		}
 	}
 
 	void MainWindow::selectCaptureRegion(QString const& screenName)

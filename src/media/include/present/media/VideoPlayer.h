@@ -69,13 +69,15 @@ namespace present::media
 		void monitorVolumeChanged();
 		/// Decoded audio as it plays (48 kHz stereo float where the backend allows).
 		void audioBuffer(QAudioBuffer const& buffer);
-		/// Each decoded video frame as it is shown.
+		/// Each decoded video frame as it is shown; an invalid frame when the
+		/// picture is cleared (another video, or none, is loaded).
 		void videoFrame(QVideoFrame const& frame);
 
 	private:
 		void rebind();
 		void onFrame(QVideoFrame const& frame);
 		void onMediaStatus(QMediaPlayer::MediaStatus status);
+		void seekToStartIfPending();
 		void setStatus(QString const& status);
 		void clearViews();
 
@@ -86,6 +88,7 @@ namespace present::media
 		QVideoSink* m_sink = nullptr; ///< the player's own sink; fans out from here
 		QList<QPointer<QVideoSink>> m_viewSinks;
 		std::optional<core::Video> m_bound; ///< the video currently loaded
+		bool m_seekToStartPending = false;  ///< seek to m_bound's start once its length is known
 		QString m_status;
 	};
 } // namespace present::media

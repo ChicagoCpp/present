@@ -5,6 +5,8 @@
 #include <QString>
 #include <QUrl>
 
+#include <cmath>
+#include <limits>
 #include <optional>
 #include <utility>
 
@@ -22,6 +24,24 @@ namespace present::core {
         PageRect bounds = kDefaultBounds; ///< where the video sits on the slide
         bool autoplay = false; ///< start playing when the slide is shown
         bool loop = false;     ///< restart at the end instead of stopping
+        /// Where playback starts, in seconds from the beginning. Clamped to the
+        /// video's length once that is known (see startPositionMs()).
+        double startSeconds = 0.0;
+
+        /// startSeconds in milliseconds, clamped to [0, durationMs] (NaN gives 0).
+        /// An unknown duration (<= 0) clamps only below.
+        qint64 startPositionMs(qint64 durationMs) const {
+            if (std::isnan(startSeconds) || startSeconds <= 0.0) {
+                return 0;
+            }
+            double const wanted = std::round(startSeconds * 1000.0);
+            if (durationMs <= 0) {
+                return wanted >= double(std::numeric_limits<qint64>::max())
+                           ? std::numeric_limits<qint64>::max()
+                           : qint64(wanted);
+            }
+            return wanted >= double(durationMs) ? durationMs : qint64(wanted);
+        }
 
         friend bool operator==(const Video&, const Video&) = default;
     };

@@ -33,6 +33,8 @@ namespace present::media
 			&m_player, &QMediaPlayer::playbackStateChanged, this, &VideoPlayer::stateChanged);
 		connect(&m_player, &QMediaPlayer::positionChanged, this, &VideoPlayer::positionChanged);
 		connect(&m_player, &QMediaPlayer::durationChanged, this, &VideoPlayer::durationChanged);
+		// Some backends learn the length only after reporting the media loaded.
+		connect(&m_player, &QMediaPlayer::durationChanged, this, &VideoPlayer::seekToStartIfPending);
 		connect(&m_player, &QMediaPlayer::mediaStatusChanged, this, &VideoPlayer::onMediaStatus);
 		connect(
 			&m_player, &QMediaPlayer::errorOccurred, this,
@@ -134,6 +136,8 @@ namespace present::media
 			return;
 		}
 		setStatus(tr("Loading %1…").arg(wanted->location.toDisplayString()));
+		// Seeking needs the length (to clamp to it), which is known once loaded.
+		m_seekToStartPending = wanted->startSeconds != 0.0;
 		m_player.setLoops(wanted->loop ? QMediaPlayer::Infinite : QMediaPlayer::Once);
 		m_player.setSource(wanted->location);
 		if (wanted->autoplay)
@@ -173,12 +177,29 @@ namespace present::media
 			break;
 		case QMediaPlayer::LoadedMedia:
 		case QMediaPlayer::BufferedMedia:
+			seekToStartIfPending();
+			[[fallthrough]];
 		case QMediaPlayer::EndOfMedia:
 			// Loaded: drop "Loading…" even if no frame ever arrives (audio-only media).
 			setStatus({});
 			break;
 		default:
 			break;
+		}
+	}
+
+	void VideoPlayer::seekToStartIfPending()
+	{
+		// The backend ignores seeks while still loading, so wait for both the
+		// length and a loaded status, whichever comes last.
+		QMediaPlayer::MediaStatus const status = m_player.mediaStatus();
+		bool const loaded = status == QMediaPlayer::LoadedMedia ||
+							status == QMediaPlayer::BufferingMedia ||
+							status == QMediaPlayer::BufferedMedia;
+		if (m_seekToStartPending && m_bound && loaded && m_player.duration() > 0)
+		{
+			m_seekToStartPending = false;
+			m_player.setPosition(m_bound->startPositionMs(m_player.duration()));
 		}
 	}
 
@@ -198,5 +219,6 @@ namespace present::media
 		{
 			sink->setVideoFrame({});
 		}
+		emit videoFrame({}); // e.g. the virtual camera goes black too
 	}
 } // namespace present::media
