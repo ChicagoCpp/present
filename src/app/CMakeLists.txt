@@ -27,6 +27,7 @@ qt_add_qml_module(present
         qml/CodeStyle.qml
         qml/SlideText.qml
         qml/Decoration.qml
+        qml/TextBackdrop.qml
 )
 
 target_link_libraries(present PRIVATE

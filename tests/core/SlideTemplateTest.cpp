@@ -62,6 +62,18 @@ TEST(SlideTemplate, ToVariantForQml) {
     EXPECT_EQ(map(look["footer"])["right"], "5 / 9");
 }
 
+TEST(SlideTemplate, BackdropsGoToQmlWithTheirStyle) {
+    SlideTemplate t;
+    t.title.style.backdrop = {.color = "#0f172a", .opacity = 0.5, .padding = 12, .fitToText = true};
+    const QVariantMap backdrop = map(map(map(toVariant(t, {})["title"])["style"])["backdrop"]);
+    EXPECT_EQ(backdrop["color"], "#0f172a");
+    EXPECT_DOUBLE_EQ(backdrop["opacity"].toDouble(), 0.5);
+    EXPECT_DOUBLE_EQ(backdrop["padding"].toDouble(), 12.0);
+    EXPECT_TRUE(backdrop["fitToText"].toBool());
+    EXPECT_EQ(map(map(map(toVariant(t, {})["body"])["style"])["backdrop"])["color"], "")
+        << "no backdrop unless asked for";
+}
+
 TEST(SlideTemplate, MinimumSizeIsAScaleOfTheSize) {
     SlideTemplate t;
     t.title.style.size = 100;

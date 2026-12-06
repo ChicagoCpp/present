@@ -29,4 +29,23 @@ Text {
                      : textStyle.verticalAlign === "bottom" ? Text.AlignBottom : Text.AlignTop
     wrapMode: Text.Wrap
     textFormat: Text.PlainText
+
+    // Behind the text (z < 0): fills the text's box, or hugs its lines, plus padding.
+    TextBackdrop {
+        id: backdropBox
+        readonly property real pad: backdrop.padding || 0
+        readonly property bool hug: !!backdrop.fitToText
+        readonly property real textWidth: Math.min(text.contentWidth, text.width)
+        readonly property real textHeight: Math.min(text.contentHeight, text.height)
+
+        z: -1
+        backdrop: text.textStyle.backdrop || ({})
+        visible: !!backdrop.color && text.text.length > 0
+        x: (hug ? (text.horizontalAlignment === Text.AlignHCenter ? (text.width - textWidth) / 2
+                 : text.horizontalAlignment === Text.AlignRight ? text.width - textWidth : 0) : 0) - pad
+        y: (hug ? (text.verticalAlignment === Text.AlignVCenter ? (text.height - textHeight) / 2
+                 : text.verticalAlignment === Text.AlignBottom ? text.height - textHeight : 0) : 0) - pad
+        width: (hug ? textWidth : text.width) + 2 * pad
+        height: (hug ? textHeight : text.height) + 2 * pad
+    }
 }

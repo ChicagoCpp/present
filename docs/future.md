@@ -84,6 +84,31 @@ Keynote's Magic Move, Code Hike, Slidev's `magic-move`) would show a change
 being made. Needs a line diff between the versions and per-line animation in
 `CodeView.qml`. *Deferred:* the steps model and fades come first.
 
+### Code anchors
+Highlights and hidden sections name lines by number (`"1: 23-24 | 3: 27-34"`),
+which breaks as soon as the file is edited above them. Code anchors would be
+comments in the code itself that a highlight or hidden section names instead:
+
+```cpp
+// @present begin loop
+for (State const& state : states)
+{
+    ...
+}
+// @present end loop
+```
+
+with a spec like `highlights(u"1: @loop | 3: 27-34")` mixing anchors and
+line numbers. Anchor comments are stripped from the code before it is shown
+and before line numbers are counted, so the audience never sees them and the
+displayed numbers match the code they do see. Points to settle: the marker
+syntax (one that works in any language's comment, e.g. `@present`), a
+single-line form (`// @present line name` on the line before), anchors in
+remote files, and what to do with an anchor that isn't found (warn, and
+highlight nothing). Hooks in at `CodeListingModel::reload()` (strip and
+collect anchors after `splitLines`) and the spec parsers in
+`core/LineRange` and `core/SourceCode`.
+
 ### KSyntaxHighlighting as a highlighting backend
 Our highlighter (`core/SyntaxHighlighter`) knows a handful of languages. KDE's
 KSyntaxHighlighting (a Qt library, MIT) has definitions for hundreds and

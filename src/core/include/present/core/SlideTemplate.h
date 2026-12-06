@@ -54,6 +54,26 @@ namespace present::core
 		Tile,	 ///< repeated at its own size
 	};
 
+	/// A box drawn behind text, to tone down a busy background (an image, a
+	/// gradient, decorations) so the text stands out, while some of the
+	/// background still shows through. No colour: no box.
+	struct Backdrop
+	{
+		QString color; ///< empty: no backdrop
+		/// 0 (invisible) to 1 (solid); e.g. 0.6 of black over a photo.
+		double opacity = 0.6;
+		/// Space around the text, in page pixels; with fitToText false, around
+		/// the text's whole box.
+		double padding = 24.0;
+		double cornerRadius = 0.0;
+		/// Hug the text (its lines, as aligned) rather than fill its box.
+		bool fitToText = false;
+		QString borderColor; ///< empty: no border
+		double borderWidth = 0.0;
+
+		friend bool operator==(Backdrop const&, Backdrop const&) = default;
+	};
+
 	/// The look of some text.
 	struct TextStyle
 	{
@@ -71,6 +91,7 @@ namespace present::core
 		VAlign verticalAlign = VAlign::Top;
 		double lineHeight = 1.0;	///< multiple of the font's own
 		double letterSpacing = 0.0; ///< page pixels
+		Backdrop backdrop;
 
 		friend bool operator==(TextStyle const&, TextStyle const&) = default;
 	};

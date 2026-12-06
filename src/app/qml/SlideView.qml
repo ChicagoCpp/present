@@ -187,13 +187,31 @@ Rectangle {
             width: box.width * page.width
             height: box.height * page.height
 
+            readonly property var style: info.style || ({})
+            readonly property var backdrop: style.backdrop || ({})
+
+            // One backdrop for the whole band; when it hugs the text instead,
+            // each part draws its own.
+            TextBackdrop {
+                readonly property real pad: footer.backdrop.padding || 0
+                visible: !!footer.backdrop.color && !footer.backdrop.fitToText
+                backdrop: footer.backdrop
+                x: -pad
+                y: -pad
+                width: parent.width + 2 * pad
+                height: parent.height + 2 * pad
+            }
+
             Repeater {
                 model: ["left", "center", "right"]
                 delegate: SlideText {
                     required property string modelData
                     anchors.fill: parent
                     text: footer.info[modelData] || ""
-                    textStyle: Object.assign({}, footer.info.style || {}, { align: modelData })
+                    textStyle: Object.assign({}, footer.style, {
+                        align: modelData,
+                        backdrop: footer.backdrop.fitToText ? footer.backdrop : {}
+                    })
                     wrapMode: Text.NoWrap
                 }
             }

@@ -76,6 +76,20 @@ namespace present::core
 					{QStringLiteral("verticalAlign"), name(style.verticalAlign)},
 					{QStringLiteral("lineHeight"), style.lineHeight},
 					{QStringLiteral("letterSpacing"), style.letterSpacing},
+					{QStringLiteral("backdrop"), backdrop(style.backdrop)},
+				};
+			}
+
+			static QVariantMap backdrop(Backdrop const& backdrop)
+			{
+				return {
+					{QStringLiteral("color"), backdrop.color},
+					{QStringLiteral("opacity"), backdrop.opacity},
+					{QStringLiteral("padding"), backdrop.padding},
+					{QStringLiteral("cornerRadius"), backdrop.cornerRadius},
+					{QStringLiteral("fitToText"), backdrop.fitToText},
+					{QStringLiteral("borderColor"), backdrop.borderColor},
+					{QStringLiteral("borderWidth"), backdrop.borderWidth},
 				};
 			}
 

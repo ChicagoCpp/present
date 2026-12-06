@@ -58,13 +58,16 @@ namespace
 		SlideTemplate title;
 		title.displayName = QStringLiteral("Title");
 		title.background = {.color = ink, .gradientTo = QStringLiteral("#1e3a8a")};
+		// A dark panel behind each piece of text, hugging it, so the text reads
+		// over the picture while the picture still shows around and through it.
+		Backdrop const panel{.color = ink, .opacity = 0.65, .padding = 24.0, .cornerRadius = 16.0, .fitToText = true};
 		title.title = {
 			.bounds = {.x = 0.1, .y = 0.1, .width = 0.8, .height = 0.22},
 			.style = {.size = 130.0, .color = QStringLiteral("#ffffff"), .bold = true,
-					  .align = HAlign::Center, .verticalAlign = VAlign::Bottom}};
+					  .align = HAlign::Center, .verticalAlign = VAlign::Bottom, .backdrop = panel}};
 		title.subtitle = {
-			.bounds = {.x = 0.1, .y = 0.3, .width = 0.8, .height = 0.14},
-			.style = {.size = 52.0, .color = QStringLiteral("#8190d4"), .align = HAlign::Center}};
+			.bounds = {.x = 0.1, .y = 0.37, .width = 0.8, .height = 0.14},
+			.style = {.size = 52.0, .color = QStringLiteral("#8190d4"), .align = HAlign::Center, .backdrop = panel}};
 		title.decorations = {
 			// Shape{
 			// 	.kind = Shape::Kind::Ellipse,
@@ -85,10 +88,34 @@ namespace
 			Label{
 				.text = QStringLiteral("{date}"),
 				.bounds = {.x = 0.1, .y = 0.86, .width = 0.8, .height = 0.05},
-				.style = {.size = 30.0, .color = QStringLiteral("#94a3b8"), .align = HAlign::Center}},
+				.style = {.size = 30.0, .color = QStringLiteral("#94a3b8"), .align = HAlign::Center,
+						  .backdrop = {.color = ink, .opacity = 0.65, .padding = 12.0, .cornerRadius = 10.0,
+									   .fitToText = true}}},
 		};
 		title.footer.visible = false;
 		deck.setTemplate(QStringLiteral("title"), title);
+
+		// Text over a busy picture: backdrops tone the picture down behind the
+		// text, and let some of it show through.
+		SlideTemplate busy = content;
+		busy.displayName = QStringLiteral("Over a picture");
+		busy.background.image =
+			QUrl::fromLocalFile(QStringLiteral(PRESENT_SOURCE_DIR "/src/app/demo/busy-background.svg"));
+		busy.decorations.clear();
+		busy.title.style.color = QStringLiteral("#ffffff");
+		busy.title.style.backdrop = {
+			.color = ink, .opacity = 0.7, .padding = 28.0, .cornerRadius = 16.0, .fitToText = true};
+		busy.body.style.color = ink;
+		busy.body.style.backdrop = {
+			.color = QStringLiteral("#ffffff"),
+			.opacity = 0.75,
+			.padding = 32.0,
+			.cornerRadius = 16.0,
+			.borderColor = QStringLiteral("#ffffff"),
+			.borderWidth = 4.0};
+		busy.footer.style.color = QStringLiteral("#ffffff");
+		busy.footer.style.backdrop = {.color = ink, .opacity = 0.55, .padding = 10.0};
+		deck.setTemplate(QStringLiteral("busy"), busy);
 
 		deck.setDefaultTemplateKey(QStringLiteral("content"));
 	}
@@ -180,6 +207,18 @@ namespace
 						.showLineNumbers = false,
 					},
 				},
+			}
+		);
+		deck.appendSlide(
+			{
+				.templateKey = QStringLiteral("busy"),
+				.title = QStringLiteral("Text Over Pictures"),
+				.body = QStringLiteral(
+					"A backdrop behind text tones down a busy background so the text reads, "
+					"while some of the picture still shows through.\n\n"
+					"The title's backdrop hugs its text; the body's fills its box; the footer's "
+					"runs along the bottom."),
+				.notes = QStringLiteral("Template \"busy\": TextStyle::backdrop on the title, body and footer."),
 			}
 		);
 		// Processing pipeline
