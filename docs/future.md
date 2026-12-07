@@ -83,6 +83,29 @@ Chapters and the footer's progress bar are in place (`core/Chapter.h`,
 - **Placeholders**: `{chapterNumber}` and `{chapterCount}` ("Part 2 of 4"),
   if wanted.
 
+### Chapter index
+
+The chapter index (`ChapterIndex`, `ChapterIndexView.qml`) is a vertical
+list that's large on the index slide and a column after. Ideas:
+- **Other layouts.** The owner's examples: a matrix of pictures, text in
+  circles, tabs along the top. Add a `layout` (list, tabs, grid, circles)
+  with per-entry pictures (an `indexImage` on Slide, like `indexLabel`).
+  Each layout needs its opening and column forms and the glide between
+  them.
+- **Reveal on the index slide by steps:** entries arriving one per step, as
+  bullets do (it would count in `Slide::steps()`).
+- **Clickable entries** in the show and the editor canvas, jumping to that
+  slide (keep `focusPolicy: Qt.NoFocus`, so the show stays cancellable).
+- **Visited entries** drawn differently (dimmed or ticked), for a sense of
+  progress beside the chapter bar.
+- **Content areas.** Elements are placed in page fractions, so the Features
+  slides were moved by hand to clear the column. A template- or
+  chapter-level "content area" that element bounds are relative to would
+  reflow them automatically.
+- **Editor UI:** the Slide panel could edit `indexLabel` and turn a
+  chapter's index on, with its look in a deck style.
+- **Remote viewers** don't get it yet (they get no templates).
+
 ## Steps
 
 ### Steps for other slide elements

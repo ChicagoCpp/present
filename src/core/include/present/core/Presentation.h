@@ -86,6 +86,15 @@ public:
     /// before the first chapter, or isn't in the deck. A step index past the
     /// slide's last step counts as its last.
     std::optional<ChapterProgress> chapterAt(int row, int stepIndex = 0) const;
+
+    /// Whether slide `row` starts a chapter: it has a Chapter, and isn't
+    /// continuing one of the same (non-empty) title from the slides before.
+    bool startsChapter(int row) const;
+
+    /// The chapter index to show on slide `row` (see ChapterIndex in
+    /// Chapter.h): its chapter's entries, which is this slide's, and whether
+    /// this is the opening slide; nothing if its chapter has no index.
+    std::optional<ChapterIndexState> chapterIndexAt(int row) const;
     /// Colours for chapters that don't set their own, by chapter number
     /// (round again after the last). defaultChapterColors() to begin with.
     QStringList chapterColors() const;

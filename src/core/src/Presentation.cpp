@@ -222,24 +222,24 @@ std::optional<ChapterProgress> Presentation::chapterAt(int row, int stepIndex) c
     }
     // The chapter's first slide: the nearest at or before `row` that starts one.
     int first = row;
-    while (first >= 0 && !m_slides.at(first).chapter) {
+    while (first >= 0 && !startsChapter(first)) {
         --first;
     }
     if (first < 0) {
         return std::nullopt;
     }
     int last = row;
-    while (last + 1 < count() && !m_slides.at(last + 1).chapter) {
+    while (last + 1 < count() && !startsChapter(last + 1)) {
         ++last;
     }
 
     ChapterProgress progress;
     for (int i = 0; i <= first; ++i) {
-        progress.number += m_slides.at(i).chapter ? 1 : 0;
+        progress.number += startsChapter(i) ? 1 : 0;
     }
     progress.count = progress.number;
     for (int i = first + 1; i < count(); ++i) {
-        progress.count += m_slides.at(i).chapter ? 1 : 0;
+        progress.count += startsChapter(i) ? 1 : 0;
     }
     const Chapter& chapter = *m_slides.at(first).chapter;
     progress.title = chapter.title;
@@ -260,6 +260,54 @@ std::optional<ChapterProgress> Presentation::chapterAt(int row, int stepIndex) c
         }
     }
     return progress;
+}
+
+bool Presentation::startsChapter(int row) const {
+    if (!isValidIndex(row) || !m_slides.at(row).chapter) {
+        return false;
+    }
+    const QString& title = m_slides.at(row).chapter->title;
+    if (title.isEmpty()) {
+        return true; // untitled: always a chapter of its own
+    }
+    // The chapter in effect just before: the nearest slide before that has one.
+    for (int i = row - 1; i >= 0; --i) {
+        if (m_slides.at(i).chapter) {
+            return m_slides.at(i).chapter->title != title;
+        }
+    }
+    return true;
+}
+
+std::optional<ChapterIndexState> Presentation::chapterIndexAt(int row) const {
+    const std::optional<ChapterProgress> chapter = chapterAt(row);
+    if (!chapter) {
+        return std::nullopt;
+    }
+    const Slide& opening = m_slides.at(chapter->firstSlide);
+    if (!opening.chapter || !opening.chapter->index) {
+        return std::nullopt;
+    }
+    ChapterIndexState state;
+    state.look = *opening.chapter->index;
+    state.chapterNumber = chapter->number;
+    state.color = chapter->color;
+    state.opening = row == chapter->firstSlide;
+    for (int i = chapter->firstSlide; i <= chapter->lastSlide; ++i) {
+        if (i == chapter->firstSlide && !state.look.listsOpeningSlide) {
+            continue;
+        }
+        const Slide& slide = m_slides.at(i);
+        const QString label = slide.indexLabel.value_or(slide.title);
+        if (label.isEmpty()) {
+            continue; // left out on purpose, or nothing to call it
+        }
+        if (i == row) {
+            state.current = int(state.entries.size());
+        }
+        state.entries.push_back({.slide = i, .label = label});
+    }
+    return state;
 }
 
 QStringList Presentation::chapterColors() const {

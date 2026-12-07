@@ -167,6 +167,8 @@ namespace
 			.cornerRadius = 16.0,
 			.borderColor = QStringLiteral("#ffffff"),
 			.borderWidth = 4.0};
+		// Right of the Features chapter's index column (its only slide is there).
+		busy.body.bounds = {.x = 0.27, .y = 0.33, .width = 0.68, .height = 0.56};
 		busy.footer.style.color = QStringLiteral("#ffffff");
 		busy.footer.style.backdrop = {.color = ink, .opacity = 0.55, .padding = 10.0};
 		deck.setTemplate(QStringLiteral("busy"), busy);
@@ -350,18 +352,23 @@ namespace
 				},
 			}
 		);
+		// The Features chapter's index slide: its content is the chapter index,
+		// a list of the chapter's other slides, large here. On the slides after
+		// it glides into a column down the left and stays there, the current
+		// slide's entry highlighted in the chapter's colour; their content sits
+		// right of it (x from 0.24 or so).
 		deck.appendSlide(
 			{
-				.chapter = present::core::Chapter{.title = QStringLiteral("Features")},
+				.chapter = present::core::Chapter{
+					.title = QStringLiteral("Features"),
+					.index = present::core::ChapterIndex{
+						.panel = {.color = QStringLiteral("#f1f5f9"), .opacity = 0.94, .padding = 14.0,
+								  .cornerRadius = 18.0, .borderColor = QStringLiteral("#e2e8f0"), .borderWidth = 2.0},
+					},
+				},
 				.entranceTransition = present::core::Transition{.kind = present::core::Transition::Kind::SlideFromBottom},
 				.title = QStringLiteral("Feature Ideas"),
 				.notes = QStringLiteral("Let's take a look at some of the features we might utilize"),
-				.bullets = {
-					present::core::BulletList{
-						.items = present::core::bullets(
-							u""),
-					},
-				},
 			}
 		);
 
@@ -388,6 +395,7 @@ namespace
 							u"[type] Or typed in, a character at a time, as if live\n"
 							u"[fade] With <b>markup</b> for <font color=\"#2563eb\">colour</font> "
 							u"and <i>style</i> where you want it"),
+						.bounds = present::core::PageRect{.x = 0.25, .y = 0.33, .width = 0.7, .height = 0.56},
 					},
 				},
 			}
@@ -400,7 +408,7 @@ namespace
 				.subtitle = QStringLiteral(""),
 			 	.body = QStringLiteral(""),
 			 	.notes = QStringLiteral("Avoid needing to leave the slides to show off another program, just pop the window into your slides."),
-				.screenCapture = present::core::ScreenCapture{ .bounds={.0625,.3,.875,.6}}
+				.screenCapture = present::core::ScreenCapture{ .bounds={.25,.3,.72,.6}}
 			}
 		);
 		deck.appendSlide(
@@ -412,8 +420,8 @@ namespace
 				.video = present::core::Video{
 					.location = QUrl::fromLocalFile(
 						QStringLiteral(PRESENT_ASSETS_DIR "/AI-Accelerated Model-Driven Development.mp4")),
-					// Under the title, above the footer, 16:9.
-					.bounds = {.x = 0.18, .y = 0.28, .width = 0.64, .height = 0.62},
+					// Under the title, above the footer, right of the chapter index; 16:9.
+					.bounds = {.x = 0.27, .y = 0.3, .width = 0.66, .height = 0.6},
 				}
 			}
 		);
@@ -435,7 +443,7 @@ namespace
 					present::core::SourceCode{
 						.location = QUrl::fromLocalFile(
 							QStringLiteral(PRESENT_SOURCE_DIR "/src/core/include/present/core/Steps.h")),
-						.bounds = {.x = 0.03, .y = 0.24, .width = 0.55, .height = 0.66},
+						.bounds = {.x = 0.24, .y = 0.24, .width = 0.44, .height = 0.66},
 						.highlights = present::core::highlights(u"1: 23-24 | 3: 27-34"),
 						.hidden = present::core::lines(u"1-17"),
 					},
@@ -453,7 +461,7 @@ namespace
 							"// the other keeps its step-1 highlight.\n"
 							"auto const* shown = stateAt(highlights, 2);\n"),
 						.fileName = QStringLiteral("usage.cpp"),
-						.bounds = {.x = 0.6, .y = 0.24, .width = 0.37, .height = 0.5},
+						.bounds = {.x = 0.69, .y = 0.24, .width = 0.29, .height = 0.5},
 						.highlights = present::core::highlights(u"2: 9-11 | 3: none"),
 						.showLineNumbers = false,
 					},

@@ -154,6 +154,14 @@ QVariantMap SlideNavigator::chapter() const {
     };
 }
 
+QVariantMap SlideNavigator::chapterIndex() const {
+    const auto state = m_presentation ? m_presentation->chapterIndexAt(m_index) : std::nullopt;
+    if (!state) {
+        return {};
+    }
+    return toVariant(*state, m_presentation->templateFor(currentSlide()).fontFamily);
+}
+
 QVariantMap SlideNavigator::entranceTransition() const {
     return toVariant(m_presentation ? m_presentation->entranceTransitionFor(currentSlide()) : Transition{});
 }

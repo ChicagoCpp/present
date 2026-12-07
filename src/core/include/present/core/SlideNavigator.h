@@ -67,6 +67,9 @@ class SlideNavigator : public QObject {
     /// color, firstSlide, lastSlide, position, positions, and fraction (0 to
     /// 1). Empty before the first chapter.
     Q_PROPERTY(QVariantMap chapter READ chapter NOTIFY lookChanged)
+    /// The current chapter's index, as toVariant(ChapterIndexState) gives it
+    /// (Presentation::chapterIndexAt()); empty if the chapter has none.
+    Q_PROPERTY(QVariantMap chapterIndex READ chapterIndex NOTIFY lookChanged)
 
 public:
     explicit SlideNavigator(Presentation* presentation, QObject* parent = nullptr);
@@ -100,6 +103,7 @@ public:
     QVariantList imageDisplays() const;
     QVariantMap entranceTransition() const;
     QVariantMap chapter() const;
+    QVariantMap chapterIndex() const;
 
 public slots:
     /// Shows slide `index` from its start (step 0). Staying on the same slide

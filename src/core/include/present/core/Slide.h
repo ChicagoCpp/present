@@ -68,8 +68,8 @@ namespace present::core {
     /// One slide's content. Deliberately a plain value type: easy to copy, compare and test.
     struct Slide {
         /// Set: this slide starts a chapter, which runs until the next slide
-        /// that starts one (see Chapter.h). Unset: it continues the chapter
-        /// before it, if any.
+        /// that starts one (see Chapter.h). Unset, or the same title as the
+        /// chapter before: it continues that chapter, if any.
         std::optional<Chapter> chapter{};
         /// How the slide comes on when the presenter moves forward to it: fade
         /// or slide in from an edge, over the slide before. None: the
@@ -80,6 +80,9 @@ namespace present::core {
         /// empty, or a key the deck doesn't have: the deck's default template.
         QString templateKey{};
         QString title{};
+        /// The slide's entry in its chapter's index (ChapterIndex in
+        /// Chapter.h). Unset: its title; empty: left out of the index.
+        std::optional<QString> indexLabel{};
         QString subtitle{};
         QString body{};
         QString notes{}; ///< Speaker notes: shown to the presenter, never to the audience.

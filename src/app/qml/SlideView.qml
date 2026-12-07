@@ -515,4 +515,25 @@ Rectangle {
             }
         }
     }
+
+    // ---- chapter index ---------------------------------------------------------
+    // The chapter's list of slides (navigator.chapterIndex), above the page
+    // rather than on it: the stage's transitions move slides under it while it
+    // stays put, gliding between its places and from entry to entry.
+    Item {
+        width: page.width
+        height: page.height
+        anchors.centerIn: parent
+        scale: page.scale
+
+        ChapterIndexView {
+            anchors.fill: parent
+            index: root.navigator ? root.navigator.chapterIndex : ({})
+            navigator: root.navigator
+            animate: root.transitionsEnabled
+            pageWidth: page.width
+            pageHeight: page.height
+            fallbackFamily: root.fontFamily
+        }
+    }
 }

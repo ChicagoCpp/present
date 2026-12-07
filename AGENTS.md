@@ -397,6 +397,12 @@ The owner's spec for this "source control widget":
   chapter are in none, and show no bar.
   - **Why mark starts rather than list ranges:** inserting, removing or
     moving slides can't leave a range pointing at the wrong slides.
+  - **The same title continues** (`Presentation::startsChapter`): a slide
+    whose chapter has the same non-empty title as the chapter in effect
+    before it continues that chapter. The owner writes `.chapter` on every
+    slide of a chapter, which used to make each slide a one-slide chapter.
+    Only the first slide's `Chapter` counts (colour, index). Untitled
+    chapters still each start their own.
 - **Progress** (`Presentation::chapterAt(row, stepIndex)` → `ChapterProgress`)
   counts *step positions*: a slide is its steps + 1. So every "next" moves
   the bar, and the bar is full on the chapter's last step of its last slide.
@@ -423,8 +429,47 @@ The owner's spec for this "source control widget":
   chapter. The placeholder text names the chapter being continued. The box
   only changes `chapter` when its text changed, so editing other fields
   keeps an untitled chapter started in code.
-- **Demo chapters:** "Why present", "Live content", "Code" and "Looks". The
-  title slide is in no chapter.
+- **Demo chapters:** "Why present", "Features", "Choices" and "Next Steps".
+  The title slide and the curtain are in no chapter.
+
+### Chapter index (`core/Chapter.h` `ChapterIndex`, `ChapterIndexView.qml`)
+- **Asked:** a slide that lists the chapter's sub-topics, with that list
+  staying on the following slides of the chapter and highlighting the
+  current one, for visual continuity. Shown on "Features" first. The owner
+  called the first slide the "index slide".
+- **Decided (owner's picks):**
+  - The index is large on the index slide and glides into a column on the
+    left for the rest of the chapter.
+  - Same-titled chapters merge (above), so the chapter defines the index's
+    slides without linking each slide by hand.
+- **Model:**
+  - `Chapter::index` (`std::optional<ChapterIndex>`) on the chapter's
+    first slide. It holds `bounds` (the column), `openingBounds` and
+    `openingSize` (the index slide), `style`, `highlightColor` (empty: the
+    chapter's colour), `highlightTextColor`, `cornerRadius`, `panel`
+    (padding inside), `animationMs` and `listsOpeningSlide`.
+  - Entries are the chapter's slides' titles, except the first (it's the
+    index). `Slide::indexLabel` gives a shorter label, and an empty label
+    leaves a slide out.
+  - `Presentation::chapterIndexAt(row)` gives a `ChapterIndexState`:
+    entries, `current` (-1 on the index slide), `opening`, chapter number
+    and colour. The navigator exposes it as `chapterIndex`.
+- **Rendering:** `SlideView` draws `ChapterIndexView` *above* the page and
+  the split overlay, in the page's coordinates. It isn't in the page or
+  the `lastPage` snapshot, so slide transitions move content under it while
+  it stays put.
+  - Between slides of its chapter it glides (box, font size, highlight
+    row; InOutCubic, `animationMs`), both forward and back.
+  - It fades in on a forward move into the chapter and out on one out of
+    it; going back cuts.
+  - It animates imperatively and ignores refreshes with the same data, so a
+    step within a slide doesn't disturb a glide.
+  - The panel hugs the rows, and rows are at most 1.9× the font size tall.
+  - Long labels shrink to the column's width (`HorizontalFit`), then elide.
+- **Content must keep clear of the column:** element bounds are page
+  fractions, so the Features slides were moved right (x ≥ 0.24), and the
+  "busy" template's body box was moved too (only that slide uses it).
+- Ideas for later are in future.md, "Chapter index".
 
 ### Live capture (`core/ScreenCapture.h`, `src/capture`)
 - A slide can mirror a screen, a window or a region live. The source can be

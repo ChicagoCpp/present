@@ -60,6 +60,93 @@ TEST(Chapters, RunUntilTheNextOneStarts) {
     EXPECT_EQ(details->lastSlide, 4);
 }
 
+TEST(Chapters, TheSameTitleAgainContinuesTheChapter) {
+    Presentation deck;
+    deck.appendSlide(starts(QStringLiteral("Features"), QStringLiteral("teal")));
+    deck.appendSlide(starts(QStringLiteral("Features"), QStringLiteral("ignored")));
+    deck.appendSlide({});
+    deck.appendSlide(starts(QStringLiteral("Features"))); // still the same, after a gap
+    deck.appendSlide(starts(QStringLiteral("Choices")));
+    deck.appendSlide(starts(QString()));
+    deck.appendSlide(starts(QString()));
+
+    EXPECT_TRUE(deck.startsChapter(0));
+    EXPECT_FALSE(deck.startsChapter(1));
+    EXPECT_FALSE(deck.startsChapter(2)) << "no chapter of its own";
+    EXPECT_FALSE(deck.startsChapter(3));
+    EXPECT_TRUE(deck.startsChapter(4));
+    EXPECT_TRUE(deck.startsChapter(5));
+    EXPECT_TRUE(deck.startsChapter(6)) << "untitled chapters are each their own";
+
+    const auto features = deck.chapterAt(3).value();
+    EXPECT_EQ(features.firstSlide, 0);
+    EXPECT_EQ(features.lastSlide, 3);
+    EXPECT_EQ(features.color, QStringLiteral("teal")) << "the first slide's chapter decides";
+    EXPECT_EQ(deck.chapterAt(4)->number, 2);
+    EXPECT_EQ(deck.chapterAt(4)->count, 4);
+}
+
+TEST(ChapterIndex, ListsTheChaptersOtherSlidesAndWhichIsShown) {
+    Presentation deck;
+    deck.appendSlide({.title = QStringLiteral("Before")});
+    deck.appendSlide({.chapter = Chapter{.title = QStringLiteral("Features"), .index = ChapterIndex{}},
+                      .title = QStringLiteral("Feature Ideas")});
+    deck.appendSlide({.chapter = Chapter{.title = QStringLiteral("Features")}, .title = QStringLiteral("Bullets")});
+    deck.appendSlide({.title = QStringLiteral("Screen Capture"), .indexLabel = QStringLiteral("Capture")});
+    deck.appendSlide({.title = QStringLiteral("An aside"), .indexLabel = QString()});
+    deck.appendSlide({.title = QStringLiteral("Video")});
+    deck.appendSlide(starts(QStringLiteral("Choices")));
+
+    EXPECT_FALSE(deck.chapterIndexAt(0).has_value()) << "in no chapter";
+    EXPECT_FALSE(deck.chapterIndexAt(6).has_value()) << "a chapter without an index";
+
+    const auto opening = deck.chapterIndexAt(1).value();
+    EXPECT_TRUE(opening.opening);
+    EXPECT_EQ(opening.current, -1) << "the index slide isn't listed";
+    EXPECT_EQ(opening.entries, (std::vector<ChapterIndexEntry>{{.slide = 2, .label = QStringLiteral("Bullets")},
+                                                                {.slide = 3, .label = QStringLiteral("Capture")},
+                                                                {.slide = 5, .label = QStringLiteral("Video")}}))
+        << "titles, a shorter label, and the aside left out";
+
+    EXPECT_FALSE(deck.chapterIndexAt(3)->opening);
+    EXPECT_EQ(deck.chapterIndexAt(3)->current, 1);
+    EXPECT_EQ(deck.chapterIndexAt(4)->current, -1) << "left out: nothing highlighted";
+    EXPECT_EQ(deck.chapterIndexAt(5)->current, 2);
+
+    Slide first = deck.slide(1);
+    first.chapter->index->listsOpeningSlide = true;
+    deck.setSlide(1, first);
+    EXPECT_EQ(deck.chapterIndexAt(1)->current, 0);
+    EXPECT_EQ(deck.chapterIndexAt(1)->entries.front().label, QStringLiteral("Feature Ideas"));
+}
+
+TEST(ChapterIndex, NavigatorGivesTheOpeningOrColumnLook) {
+    Presentation deck;
+    ChapterIndex index;
+    index.openingSize = 60.0;
+    deck.appendSlide({.chapter = Chapter{.title = QStringLiteral("Features"), .color = QStringLiteral("#10b981"),
+                                         .index = index},
+                      .title = QStringLiteral("Feature Ideas")});
+    deck.appendSlide({.title = QStringLiteral("Bullets")});
+    SlideNavigator navigator(&deck);
+
+    QVariantMap shown = navigator.chapterIndex();
+    EXPECT_TRUE(shown.value(QStringLiteral("opening")).toBool());
+    EXPECT_EQ(shown.value(QStringLiteral("bounds")).toRectF(), index.openingBounds.toRectF());
+    EXPECT_DOUBLE_EQ(shown.value(QStringLiteral("style")).toMap().value(QStringLiteral("size")).toDouble(), 60.0);
+    EXPECT_EQ(shown.value(QStringLiteral("highlightColor")).toString(), QStringLiteral("#10b981"))
+        << "the chapter's colour";
+    EXPECT_EQ(shown.value(QStringLiteral("entries")).toStringList(), QStringList{QStringLiteral("Bullets")});
+
+    navigator.next();
+    shown = navigator.chapterIndex();
+    EXPECT_FALSE(shown.value(QStringLiteral("opening")).toBool());
+    EXPECT_EQ(shown.value(QStringLiteral("bounds")).toRectF(), index.bounds.toRectF());
+    EXPECT_DOUBLE_EQ(shown.value(QStringLiteral("style")).toMap().value(QStringLiteral("size")).toDouble(),
+                     index.style.size);
+    EXPECT_EQ(shown.value(QStringLiteral("current")).toInt(), 0);
+}
+
 TEST(Chapters, ProgressCountsStepPositions) {
     Presentation deck;
     // Positions: 1 + 3 (two steps) + 1 = 5.

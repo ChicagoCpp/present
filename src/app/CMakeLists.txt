@@ -36,6 +36,7 @@ qt_add_qml_module(present
         qml/BulletListView.qml
         qml/ImpactListView.qml
         qml/ImageDisplayView.qml
+        qml/ChapterIndexView.qml
         qml/ItemCard.qml
 )
 
