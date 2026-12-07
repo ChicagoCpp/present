@@ -290,6 +290,23 @@ namespace present::app
 		QAction* start =
 			showMenu->addAction(tr("&Start Slide Show"), this, &MainWindow::startSlideShow);
 		start->setShortcut(QKeySequence(Qt::Key_F5));
+		QAction* startInWindow = showMenu->addAction(
+			tr("Start Slide Show in a &Window"), this, &MainWindow::startSlideShowInWindow);
+		startInWindow->setShortcut(QKeySequence(Qt::SHIFT | Qt::Key_F5));
+		startInWindow->setToolTip(
+			tr("For sharing the show to a video meeting from one screen: share the "
+			   "\"present: slide show\" window and keep the editor in front"));
+		// Next and previous from the editor during a show, for when it's behind
+		// the editor (in a window) or on another screen. Page Down/Up are what
+		// presentation clickers send. Off when there's no show, so the arrows
+		// keep their usual jobs; a text box being typed in keeps them anyway.
+		m_showNext = showMenu->addAction(tr("&Next"), m_navigator, &core::SlideNavigator::next);
+		m_showNext->setShortcuts({QKeySequence(Qt::Key_PageDown), QKeySequence(Qt::Key_Right)});
+		m_showNext->setEnabled(false);
+		m_showPrevious =
+			showMenu->addAction(tr("&Previous"), m_navigator, &core::SlideNavigator::previous);
+		m_showPrevious->setShortcuts({QKeySequence(Qt::Key_PageUp), QKeySequence(Qt::Key_Left)});
+		m_showPrevious->setEnabled(false);
 		// Esc here too: with the show on another screen, a click on the editor
 		// takes the keyboard from the show.
 		m_endSlideShow = showMenu->addAction(
@@ -593,6 +610,25 @@ namespace present::app
 		showSlideShow();
 	}
 
+	void MainWindow::startSlideShowInWindow()
+	{
+		if (m_presentation->count() == 0)
+		{
+			return;
+		}
+		showSlideShowInWindow();
+	}
+
+	void MainWindow::showSlideShowInWindow()
+	{
+		slideShowWindow()->showInWindow(
+			SlideShowWindow::windowedGeometry(core::Preferences().showWindowGeometry(), screen()));
+		statusBar()->showMessage(
+			tr("Share the \"present: slide show\" window in the meeting, then bring the editor to the "
+			   "front: Page Down/Up or the arrows step the show from here. Don't minimise the show."),
+			20000);
+	}
+
 	SlideShowWindow* MainWindow::slideShowWindow()
 	{
 		if (!m_slideShow)
@@ -600,6 +636,22 @@ namespace present::app
 			m_slideShow = new SlideShowWindow(m_navigator, m_capture, m_player, m_codeLoader);
 			m_slideShow->rootObject()->setProperty("sounds", QVariant::fromValue<QObject*>(m_sounds));
 			connect(m_slideShow, &QWindow::visibleChanged, m_endSlideShow, &QAction::setEnabled);
+			connect(m_slideShow, &QWindow::visibleChanged, m_showNext, &QAction::setEnabled);
+			connect(m_slideShow, &QWindow::visibleChanged, m_showPrevious, &QAction::setEnabled);
+			// A minimised window isn't drawn, so a meeting sharing it would see
+			// a frozen slide.
+			connect(
+				m_slideShow, &QWindow::windowStateChanged, this,
+				[this](Qt::WindowState state)
+				{
+					if (m_slideShow->isWindowed() && state == Qt::WindowMinimized)
+					{
+						statusBar()->showMessage(
+							tr("The show is minimised, so it isn't drawn: a meeting sharing it sees a "
+							   "frozen slide. Restore it and leave it behind the editor instead."),
+							15000);
+					}
+				});
 			connect(m_slideShow, &QWindow::visibleChanged, this, &MainWindow::slideShowVisibilityChanged);
 		}
 		return m_slideShow;
@@ -612,6 +664,10 @@ namespace present::app
 		m_canvas->rootObject()->setProperty("soundsEnabled", !visible);
 		if (!visible)
 		{
+			if (m_slideShow->isWindowed())
+			{
+				core::Preferences().setShowWindowGeometry(m_slideShow->geometry());
+			}
 			if (m_recorder->isRecording())
 			{
 				int const events = m_recorder->eventCount();
@@ -648,7 +704,7 @@ namespace present::app
 		}
 	}
 
-	void MainWindow::replayFile(QString const& path)
+	void MainWindow::replayFile(QString const& path, bool inWindow)
 	{
 		QString error;
 		if (!m_replayer->load(path, &error))
@@ -675,7 +731,14 @@ namespace present::app
 		}
 		// Active before the show appears, so it isn't recorded.
 		m_replayer->play(slideShowWindow());
-		showSlideShow();
+		if (inWindow)
+		{
+			showSlideShowInWindow();
+		}
+		else
+		{
+			showSlideShow();
+		}
 	}
 
 	void MainWindow::showSlideShow()

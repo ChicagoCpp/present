@@ -60,8 +60,11 @@ namespace present::app
 		~MainWindow() override;
 
 		/// Starts the show and replays the input recording at `path` into it
-		/// (Show > Replay Recording, or present --replay <file>).
-		void replayFile(QString const& path);
+		/// (Show > Replay Recording, or present --replay <file>); in a window
+		/// if `inWindow` (present --replay <file> --window).
+		void replayFile(QString const& path, bool inWindow = false);
+		/// Show > Start Slide Show in a Window, or present --window.
+		void startSlideShowInWindow();
 
 	protected:
 		/// Remembers the window's size, place and dock layout for next time.
@@ -87,6 +90,9 @@ namespace present::app
 		SlideShowWindow* slideShowWindow();
 		/// Shows the show window on the projector (a screen other than the editor's).
 		void showSlideShow();
+		/// Shows the show in an ordinary window, e.g. to share it to a video
+		/// meeting from one screen while the editor stays in front.
+		void showSlideShowInWindow();
 		/// Starts or stops recording input as the show opens and closes.
 		void slideShowVisibilityChanged(bool visible);
 		void replayRecording();
@@ -138,6 +144,9 @@ namespace present::app
 		QAction* m_addCodeUrl = nullptr;
 		QAction* m_removeCode = nullptr;
 		QAction* m_endSlideShow = nullptr; ///< enabled while the show is visible
+		/// Next and previous from the editor, enabled while the show is visible.
+		QAction* m_showNext = nullptr;
+		QAction* m_showPrevious = nullptr;
 		QAction* m_recordInput = nullptr;  ///< checked: record input in every show
 		QAction* m_stopReplay = nullptr;
 		bool m_syncing = false; ///< true while we push model -> editors, to ignore the echo

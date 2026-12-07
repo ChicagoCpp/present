@@ -80,3 +80,13 @@ TEST_F(PreferencesTest, LevelsAndOptionsHaveDefaults) {
     EXPECT_EQ(preferences.mainWindowGeometry(), "geometry");
     EXPECT_EQ(preferences.mainWindowState(), "state");
 }
+
+TEST_F(PreferencesTest, RemembersWhereTheWindowedShowWas) {
+    EXPECT_FALSE(preferences.showWindowGeometry().has_value()) << "never run in a window";
+
+    preferences.setShowWindowGeometry(QRect(-1800, 120, 1280, 720)); // a screen left of the main one
+    settings.sync();
+
+    QSettings reopened(settings.fileName(), QSettings::IniFormat);
+    EXPECT_EQ(Preferences(reopened).showWindowGeometry(), QRect(-1800, 120, 1280, 720));
+}

@@ -669,14 +669,24 @@ int main(int argc, char* argv[])
 		QStringLiteral("Start the slide show and replay an input recording into it (see Show > Replay Recording)."),
 		QStringLiteral("file"));
 	parser.addOption(replay);
+	QCommandLineOption const inWindow(
+		QStringLiteral("window"),
+		QStringLiteral("Start the slide show in a window (see Show > Start Slide Show in a Window); "
+					   "with --replay, replay into it."));
+	parser.addOption(inWindow);
 	parser.process(app);
 
 	present::app::MainWindow window(&deck);
 	window.show();
+	// Once the editor is up, as if picked from the menu.
 	if (parser.isSet(replay))
 	{
-		// Once the editor is up, as if picked from the menu.
-		QTimer::singleShot(0, &window, [&] { window.replayFile(parser.value(replay)); });
+		QTimer::singleShot(
+			0, &window, [&] { window.replayFile(parser.value(replay), parser.isSet(inWindow)); });
+	}
+	else if (parser.isSet(inWindow))
+	{
+		QTimer::singleShot(0, &window, [&] { window.startSlideShowInWindow(); });
 	}
 	return QApplication::exec();
 }

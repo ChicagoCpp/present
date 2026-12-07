@@ -9,6 +9,7 @@ namespace present::core
 		QString const kMicLevel = QStringLiteral("mixer/micGain");
 		QString const kVideoLevel = QStringLiteral("mixer/mediaGain");
 		QString const kRecordShowInput = QStringLiteral("show/recordInput");
+		QString const kShowWindowGeometry = QStringLiteral("show/windowGeometry");
 		QString const kWindowGeometry = QStringLiteral("mainWindow/geometry");
 		QString const kWindowState = QStringLiteral("mainWindow/state");
 
@@ -124,6 +125,21 @@ namespace present::core
 	void Preferences::setRecordShowInput(bool on)
 	{
 		m_settings->setValue(kRecordShowInput, on);
+	}
+
+	std::optional<QRect> Preferences::showWindowGeometry() const
+	{
+		QRect const geometry = m_settings->value(kShowWindowGeometry).toRect();
+		if (!geometry.isValid())
+		{
+			return std::nullopt;
+		}
+		return geometry;
+	}
+
+	void Preferences::setShowWindowGeometry(QRect const& geometry)
+	{
+		m_settings->setValue(kShowWindowGeometry, geometry);
 	}
 
 	QByteArray Preferences::mainWindowGeometry() const

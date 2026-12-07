@@ -2,6 +2,7 @@
 
 #include <QByteArray>
 #include <QList>
+#include <QRect>
 #include <QSettings>
 #include <QString>
 
@@ -17,6 +18,7 @@
 //   mixer/output, mixer/outputName   the mixer's output (a virtual cable)
 //   mixer/micGain, mixer/mediaGain   mixer levels, in percent
 //   show/recordInput                 record input during shows (InputRecorder)
+//   show/windowGeometry              the windowed show's place and size (a QRect)
 //   mainWindow/geometry              the editor window's size and place
 //   mainWindow/state                 its toolbars and docks
 
@@ -72,6 +74,11 @@ namespace present::core
 		/// On unless turned off.
 		bool recordShowInput() const;
 		void setRecordShowInput(bool on);
+
+		/// Where the show last was when run in a window (its client area, in
+		/// virtual-desktop coordinates); nothing until one has been run.
+		std::optional<QRect> showWindowGeometry() const;
+		void setShowWindowGeometry(QRect const& geometry);
 
 		/// QMainWindow::saveGeometry() and saveState(); empty until first saved.
 		QByteArray mainWindowGeometry() const;

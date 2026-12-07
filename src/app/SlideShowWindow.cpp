@@ -6,6 +6,7 @@
 #include "present/media/VideoPlayer.h"
 
 #include <QFontDatabase>
+#include <QGuiApplication>
 #include <QQuickItem>
 #include <QScreen>
 
@@ -34,10 +35,40 @@ namespace present::app
 
 	void SlideShowWindow::showOn(QScreen* screen)
 	{
+		m_windowed = false;
 		setScreen(screen);
 		setGeometry(screen->geometry());
 		showFullScreen();
 		requestActivate();
 		rootObject()->forceActiveFocus(); // e.g. from a control clicked last time
+	}
+
+	void SlideShowWindow::showInWindow(QRect const& geometry)
+	{
+		m_windowed = true;
+		// Out of full screen first, if it was last shown that way.
+		setWindowStates(Qt::WindowNoState);
+		if (QScreen* const screen = QGuiApplication::screenAt(geometry.center()))
+		{
+			setScreen(screen);
+		}
+		setGeometry(geometry);
+		showNormal();
+		requestActivate();
+		rootObject()->forceActiveFocus();
+	}
+
+	QRect SlideShowWindow::windowedGeometry(std::optional<QRect> const& remembered, QScreen* screen)
+	{
+		// Still on a screen: monitors come and go between talks.
+		if (remembered && QGuiApplication::screenAt(remembered->center()))
+		{
+			return *remembered;
+		}
+		QRect const available = screen->availableGeometry();
+		QSize const size = QSize(1280, 720).boundedTo(available.size() * 9 / 10);
+		QRect geometry(QPoint(), size);
+		geometry.moveCenter(available.center());
+		return geometry;
 	}
 } // namespace present::app

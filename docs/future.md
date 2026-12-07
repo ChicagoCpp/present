@@ -306,10 +306,54 @@ Recording and replay of the show's input are in place (`core/InputRecording.h`,
 - **Video and capture state**: replay re-creates input, not media. A video's
   position and a live capture's content will differ from the original run.
 
+## Presenting to a video meeting from one screen
+
+Asked: show the slides to Zoom, Meet or Teams while the one physical
+screen shows the editor and speaker notes. **Built so far:** the windowed
+show (Show > Start Slide Show in a Window, Shift+F5, `--window`): share that
+window and keep the editor in front, stepping the show from the editor.
+Other ways, not built yet:
+- **A virtual monitor.** A display driver makes the OS believe a second
+  monitor is attached, though nothing shows it. The show goes full screen
+  there and the meeting shares that "screen", the cleanest result (a full
+  screen share, nothing for the presenter to look at).
+  - Windows: an Indirect Display (IddCx) driver, e.g. the open-source
+    "Virtual Display Driver" or Parsec VDD. macOS: apps such as
+    BetterDisplay (private `CGVirtualDisplay` API). Linux: an `xrandr`
+    virtual output or the Xorg dummy driver on X11; a headless output on
+    some Wayland compositors (Sway).
+  - **Don't write our own driver:** drivers need Microsoft's signature
+    (an EV certificate and attestation signing) and are kernel-adjacent C.
+    Use one the user installed, and document installing it in
+    docs/virtual-devices.md.
+  - What present needs: F5 already prefers a screen other than the
+    editor's (`MainWindow::showSlideShow`), so a virtual monitor is picked
+    on its own when there's one other screen. Beyond that, a "Show on"
+    choice (Automatic / each screen), remembered by screen name in
+    Preferences; hide the cursor over the show, since a pointer lost on
+    an invisible screen is confusing; and the editor-side Next/Previous
+    and End Slide Show that the windowed show already added.
+- **Slides through the virtual camera.** Render `SlideView` offscreen
+  (`QQuickRenderControl`, or grab the show window) into the "present"
+  virtual camera (`media/VirtualCamera`, Windows 11 today). No new driver,
+  but meetings treat a camera as a person's tile: lower resolution, heavier
+  compression and a smaller layout than a screen share. Best as a
+  fallback, or for a picture-in-picture of slides beside the speaker.
+- **Windowed show: what's next.**
+  - Keep it drawn while minimised. Qt stops rendering a window that isn't
+    exposed, so a minimised show freezes in the meeting; for now the
+    status bar warns. Rendering offscreen (as above) would avoid it.
+  - A fixed output size (e.g. exactly 1920×1080 client area whatever the
+    display scaling), so the shared picture is sharp and 16:9 with no
+    letterbox.
+  - A "presenter view" in the editor: current and next slide, a timer,
+    and the notes, laid out for presenting rather than editing.
+
 ## Preferences
 
 `core::Preferences` keeps the mixer's devices and levels, the recording
-toggle, and the editor window's geometry and docks. Candidates to add:
+toggle, the windowed show's place and size, and the editor window's
+geometry and docks. Candidates to add:
 - **Camera**: once a slide can show a webcam (a `QCamera` source beside
   screen capture), remember the chosen camera as a `PreferredDevice`, the
   same way as the microphone.

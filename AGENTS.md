@@ -457,7 +457,8 @@ The owner's spec for this "source control widget":
   (future.md).
 
 ### The show (`SlideShow.qml`, `SlideShowWindow`)
-- F5 starts it. Esc or Q ends it, including from the editor.
+- F5 starts it full screen; Shift+F5 in a window (below). Esc or Q ends
+  it, including from the editor.
 - Next: Right, Down, Space, PgDown or N. Previous: Left, Up, Backspace or
   PgUp. Home and End go to the first and last slide.
 - Keys are window-wide `Shortcut`s. Buttons on slide elements use
@@ -470,6 +471,25 @@ The owner's spec for this "source control widget":
   running. `MainWindow::closeEvent` closes the show (which finishes its
   recording as usual) and calls `QCoreApplication::quit()`. The destructor
   then deletes the show.
+- **Windowed show** (asked: present to Zoom/Meet/Teams with only one
+  screen, sharing the slides while the screen shows the editor and notes).
+  - Show > "Start Slide Show in a Window", Shift+F5, or `present --window`
+    (with `--replay`, the replay runs in the window). It's
+    `SlideShowWindow::showInWindow`: an ordinary window titled
+    "present: slide show", which is what the meeting app lists to share.
+  - Its place and size are remembered (`show/windowGeometry`), if still on
+    a screen; otherwise 1280×720 centred on the editor's screen.
+  - It keeps drawing while covered, so the meeting sees it live behind the
+    editor (checked: it stepped to 5/5 under the editor). **Not while
+    minimised:** Qt stops rendering a window that isn't exposed, so the
+    meeting would see a frozen slide. The status bar warns when that
+    happens.
+  - **Driving it from the editor:** Show > Next and Previous (PgDown/Right,
+    PgUp/Left; clickers send PgDown/PgUp) are enabled only while a show is
+    visible, so the arrows keep their usual jobs otherwise. A focused text
+    box still takes the arrows. They work for the full-screen show too.
+  - Other ways (virtual monitor, slides through the virtual camera) are in
+    future.md, "Presenting to a video meeting from one screen".
 
 ### Show input recording and replay (`core/InputRecording.h`, `app/InputRecorder`, `app/InputReplayer`)
 - **Asked:** when a slide show starts, capture the presenter's input (mouse
@@ -550,6 +570,7 @@ The owner's spec for this "source control widget":
 - What it keeps:
   - the mixer's microphone and output, its levels, and "Record Input During
     Shows";
+  - where the windowed show was (`show/windowGeometry`, a `QRect`);
   - the editor window's geometry and its dock/toolbar state
     (`MainWindow::closeEvent` saves; the constructor restores, else uses
     1280×800). Docks and toolbars need an `objectName` for `saveState`.
