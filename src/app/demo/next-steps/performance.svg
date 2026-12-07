@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 600">
+  <!-- Performance tuning: a speedometer stuck at the slow end, a snail, and
+       a rocket waiting for its turn. -->
+  <!-- the dial -->
+  <path d="M130 400 A270 270 0 0 1 670 400" fill="none" stroke="#e2e8f0" stroke-width="56" stroke-linecap="round"/>
+  <path d="M130 400 A270 270 0 0 1 220 199" fill="none" stroke="#f87171" stroke-width="56" stroke-linecap="round"/>
+  <path d="M220 199 A270 270 0 0 1 400 130" fill="none" stroke="#fbbf24" stroke-width="56"/>
+  <path d="M400 130 A270 270 0 0 1 670 400" fill="none" stroke="#34d399" stroke-width="56" stroke-linecap="round" opacity="0.5"/>
+  <g stroke="#94a3b8" stroke-width="6" stroke-linecap="round">
+    <path d="M182 400 l30 0 M218 251 l24 18 M400 182 l0 30 M582 251 l-24 18 M618 400 l-30 0"/>
+  </g>
+  <!-- the needle, barely off the stop -->
+  <path d="M400 400 L196 352" stroke="#0f172a" stroke-width="14" stroke-linecap="round"/>
+  <circle cx="400" cy="400" r="30" fill="#0f172a"/>
+  <!-- a snail, setting the pace -->
+  <g transform="translate(120 450)">
+    <path d="M0 80 Q20 60 60 62 L170 62 Q200 62 206 80 Z" fill="#a3e635" stroke="#4d7c0f" stroke-width="5"/>
+    <circle cx="110" cy="38" r="44" fill="#fcd34d" stroke="#b45309" stroke-width="6"/>
+    <path d="M110 38 m0 -24 a24 24 0 1 1 -24 24 a14 14 0 1 1 14 -14" fill="none" stroke="#b45309" stroke-width="5"/>
+    <path d="M190 64 l10 -40 M200 66 l22 -34" stroke="#4d7c0f" stroke-width="5" stroke-linecap="round"/>
+    <circle cx="200" cy="22" r="7" fill="#0f172a"/>
+    <circle cx="224" cy="30" r="7" fill="#0f172a"/>
+  </g>
+  <!-- a rocket, for later -->
+  <g transform="translate(600 420) rotate(35)">
+    <path d="M0 -80 C34 -50 34 30 22 60 L-22 60 C-34 30 -34 -50 0 -80 Z" fill="#ffffff" stroke="#2563eb" stroke-width="6"/>
+    <circle cx="0" cy="-14" r="16" fill="#bfdbfe" stroke="#2563eb" stroke-width="5"/>
+    <path d="M-22 30 L-46 70 L-20 60 Z M22 30 L46 70 L20 60 Z" fill="#2563eb"/>
+    <path d="M-14 64 Q0 120 14 64 Z" fill="#f97316"/>
+  </g>
+  <text x="400" y="330" text-anchor="middle" font-family="Segoe UI, sans-serif" font-size="40" font-weight="800" fill="#dc2626">ms…</text>
+</svg>

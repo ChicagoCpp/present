@@ -68,6 +68,16 @@ namespace
 		std::get<Shape>(code.decorations[1]).bounds.y = 0.2;
 		deck.setTemplate(QStringLiteral("code"), code);
 
+		// Quotes: the same look, with the body centred both ways, larger and in
+		// italics. The body box is symmetric, so centred in it is centred on the page.
+		SlideTemplate quote = content;
+		quote.displayName = QStringLiteral("Quote");
+		quote.body.style.align = HAlign::Center;
+		quote.body.style.verticalAlign = VAlign::Center;
+		quote.body.style.size = 64.0;
+		quote.body.style.italic = true;
+		deck.setTemplate(QStringLiteral("quote"), quote);
+
 		// The opening slide: dark, centred, no footer.
 		SlideTemplate title;
 		title.displayName = QStringLiteral("Title");
@@ -389,7 +399,7 @@ namespace
 				.title = QStringLiteral("Screen Capture"),
 				.subtitle = QStringLiteral(""),
 			 	.body = QStringLiteral(""),
-			 	.notes = QStringLiteral("Demonstrating a screen capture widget for embedding other programs or just regions of them"),
+			 	.notes = QStringLiteral("Avoid needing to leave the slides to show off another program, just pop the window into your slides."),
 				.screenCapture = present::core::ScreenCapture{ .bounds={.0625,.3,.875,.6}}
 			}
 		);
@@ -495,8 +505,8 @@ namespace
 				.title = QStringLiteral("Design Philosophies"),
 				.notes = QStringLiteral(
 					u"[1] We're here to learn. Building on projects that we can potentially help out on, is consistent with our own goals.\n"
-					u"[2] Obviously, there's a lot of other options for creating slides. A lot of this could probably be replaced with off-the-shelf components. But where's the fun, adventure, and reward of that? If you have an idea on a better way to build a thing, try it out! Worst case scenario, it doesn't work well and it becomes a story on a branch."
-					u"[3] Failure is certainly an option. You can learn as much or more from failing as from success. The risk of failure coincides with the guarantee of experience, so you still win."
+					u"[2] Obviously, there's a lot of other options for creating slides. A lot of this could probably be replaced with off-the-shelf components. But where's the fun, adventure, and reward of that? If you have an idea on a better way to build a thing, try it out! Worst case scenario, it doesn't work well and it becomes a story on a branch.\n"
+					u"[3] Failure is certainly an option. You can learn as much or more from failing as from success. The risk of failure coincides with the guarantee of experience, so you still win.\n"
 					u"[4] My first boss told me once, \"don\'t be clever\". I was appalled. I get what he meant to convey, but that's not the goal here. This is a place to experiment and show off what can be done.\n"
 					u"[5] I'm not kicking this off for people to kick each other. Bring your best attitude with you so that everyone can feel welcome to contribute"
 					u"[6] To be honest, if this is successful, there's a good chance someone will come by at some point and replace your hard work with their hardwork. That doesn't erase the experience you gained, however, so try to be happy for their experience, as well"
@@ -515,8 +525,119 @@ namespace
 				},
 			}
 		);
+		deck.appendSlide(
+			{
+				.chapter = present::core::Chapter{.title = QStringLiteral("Choices")},
+				.entranceTransition = present::core::Transition{.kind = present::core::Transition::Kind::SlideFromBottom},
+				.title = QStringLiteral("Why C++?"),
+				.notes = QStringLiteral(""),
+				.bullets = {
+					present::core::BulletList{
+						.items = present::core::bullets(
+							u"[pop] Because you can!\n"
+							u"[left] Fun things, built fast\n"
+							u"[left] Verbose at times? Sure. Cheaper every day, thanks to AI\n"
+							u"[left] Setting up a build environment? Painful\n"
+							u"  [type] “Dear Claude, please set up my environment to build C++ with Qt”\n"
+							u"[bottom] About <b>10–20 hours</b>, all in"),
+					},
+				},
+			}
+		);
+		deck.appendSlide(
+			{
+				.chapter = present::core::Chapter{.title = QStringLiteral("Choices")},
+				.entranceTransition = present::core::Transition{.kind = present::core::Transition::Kind::SlideFromBottom},
+				.templateKey = QStringLiteral("quote"),
+				.title = QStringLiteral("Interviews and Job Advancement"),
+				.body = QStringLiteral(
+					"\"Interested people are interesting\"\n"
+					"- Destin Sandlin (Smarter Every Day)\n"),
+				.notes = QStringLiteral(
+					"Story time about pandemic lunches with kids. Challenge to others to go "
+					"be interested in a thing. Share the recommendations I make to younger "
+					"devs: try to become a top 10\% in a few things you like, and look for "
+					"the intersection of those."),
+			}
+		);
 
 
+		// Next Steps: three slides of what's still to do, each bullet bringing
+		// its own picture (src/app/demo/next-steps/) into the display on the
+		// right, as on "Slideshows Suck". The chapter is set on the first only.
+		auto const nextStepsPictures = [] {
+			return present::core::ImageDisplay{
+				.folder = QUrl::fromLocalFile(QStringLiteral(PRESENT_SOURCE_DIR "/src/app/demo/next-steps/")),
+				.panel = {.color = QStringLiteral("#ffffff"), .opacity = 1.0, .padding = 24.0, .cornerRadius = 18.0,
+						  .borderColor = QStringLiteral("#e2e8f0"), .borderWidth = 3.0},
+			};
+		};
+		deck.appendSlide(
+			{
+				.chapter = present::core::Chapter{.title = QStringLiteral("Next Steps")},
+				.entranceTransition = present::core::Transition{.kind = present::core::Transition::Kind::SlideFromBottom},
+				.title = QStringLiteral("Content"),
+				.notes = QStringLiteral(
+					u"[1] A bunch of this is pretty slow.\n"
+					u"[2] Better media integration.\n"
+					u"[3] Remote display is started, but needs a solution for web hosting to reach the slide show."),
+				.bullets = {
+					present::core::BulletList{
+						.items = present::core::bullets(
+							u"[left] Performance tuning | image: performance.svg\n"
+							u"[left] Better media integration | image: media.svg\n"
+							u"[left] Remote display | image: remote.svg"),
+						.bounds = present::core::ImageDisplay::kBulletsBeside,
+					},
+				},
+				.imageDisplays = {nextStepsPictures()},
+			}
+		);
+		deck.appendSlide(
+			{
+				.entranceTransition = present::core::Transition{.kind = present::core::Transition::Kind::SlideFromRight},
+				.title = QStringLiteral("Look and Feel"),
+				.notes = QStringLiteral(
+					u"[1] Varied project formats.\n"
+					u"[2] Customization and plugins: transitions, layouts, media packs, etc.\n"
+					u"[4] Theming.\n"
+					u"[5] A GUI for creating slides."),
+				.bullets = {
+					present::core::BulletList{
+						.items = present::core::bullets(
+							u"[fade] Varied project formats | image: formats.svg\n"
+							u"[pop] Customization and plugins | image: plugins.svg\n"
+							u"  [type] Transitions, layouts, media packs, …\n"
+							u"[fade] Theming | image: themes.svg\n"
+							u"[bottom] Slide creation GUI | image: gui.svg"),
+						.bounds = present::core::ImageDisplay::kBulletsBeside,
+					},
+				},
+				.imageDisplays = {nextStepsPictures()},
+			}
+		);
+		deck.appendSlide(
+			{
+				.entranceTransition = present::core::Transition{.kind = present::core::Transition::Kind::SlideFromRight},
+				.title = QStringLiteral("Streamlining the Project"),
+				.notes = QStringLiteral(
+					u"[1] Project management.\n"
+					u"[2] GitHub workflows and actions.\n"
+					u"[3] Build system expansion.\n"
+					u"[4] Shipping pre-built binaries."),
+				.bullets = {
+					present::core::BulletList{
+						.items = present::core::bullets(
+							u"[right] Project management | image: project.svg\n"
+							u"[right] GitHub workflows and actions | image: workflows.svg\n"
+							u"[right] Build system expansion | image: build.svg\n"
+							u"[slam] Shipping pre-built binaries | image: binaries.svg"),
+						.bounds = present::core::ImageDisplay::kBulletsBeside,
+					},
+				},
+				.imageDisplays = {nextStepsPictures()},
+			}
+		);
 	}
 } // namespace
 

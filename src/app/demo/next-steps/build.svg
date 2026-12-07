@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 600">
+  <!-- Build system expansion: a tower of building blocks, the libraries
+       stacked on one another, with gears turning, and room to grow. -->
+  <!-- gears -->
+  <g transform="translate(610 170)">
+    <circle r="64" fill="none" stroke="#94a3b8" stroke-width="30" stroke-dasharray="20 14"/>
+    <circle r="52" fill="#94a3b8"/>
+    <circle r="20" fill="#ffffff"/>
+  </g>
+  <g transform="translate(690 270)">
+    <circle r="40" fill="none" stroke="#cbd5e1" stroke-width="22" stroke-dasharray="14 10"/>
+    <circle r="32" fill="#cbd5e1"/>
+    <circle r="12" fill="#ffffff"/>
+  </g>
+  <!-- the stack: core at the bottom, then the modules on it, then the app -->
+  <g font-family="Consolas, monospace" font-size="30" font-weight="700" fill="#ffffff" text-anchor="middle">
+    <rect x="120" y="450" width="420" height="80" rx="10" fill="#2563eb"/>
+    <text x="330" y="500">core</text>
+    <rect x="120" y="360" width="130" height="80" rx="10" fill="#10b981"/>
+    <text x="185" y="410">code</text>
+    <rect x="260" y="360" width="140" height="80" rx="10" fill="#f59e0b"/>
+    <text x="330" y="410">media</text>
+    <rect x="410" y="360" width="130" height="80" rx="10" fill="#f43f5e"/>
+    <text x="475" y="408" font-size="22">capture</text>
+    <rect x="160" y="270" width="340" height="80" rx="10" fill="#8b5cf6"/>
+    <text x="330" y="320">app</text>
+  </g>
+  <!-- the next block, on its way up -->
+  <g transform="translate(250 120) rotate(-8)">
+    <rect width="180" height="80" rx="10" fill="#ffffff" stroke="#0f172a" stroke-width="5" stroke-dasharray="14 10"/>
+    <text x="90" y="52" text-anchor="middle" font-family="Consolas, monospace" font-size="30" font-weight="700" fill="#0f172a">plugins?</text>
+  </g>
+  <path d="M340 220 L340 258" stroke="#0f172a" stroke-width="6" stroke-linecap="round"/>
+  <path d="M326 244 L340 262 L354 244" fill="none" stroke="#0f172a" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+  <!-- presets for each platform -->
+  <g font-family="Segoe UI, sans-serif" font-size="24" font-weight="700" fill="#334155">
+    <text x="570" y="410">presets:</text>
+    <text x="570" y="445">· windows</text>
+    <text x="570" y="475">· linux</text>
+    <text x="570" y="505">· macos</text>
+  </g>
+</svg>

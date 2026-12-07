@@ -1,0 +1,45 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 800 600">
+  <!-- Varied project formats: one deck, saved as whichever kind of file
+       suits you. -->
+  <defs>
+    <path id="page" d="M0 0 L120 0 L160 40 L160 200 L0 200 Z"/>
+  </defs>
+  <g stroke-width="6" stroke-linejoin="round">
+    <g transform="translate(70 150) rotate(-10)">
+      <use xlink:href="#page" fill="#ffffff" stroke="#f59e0b"/>
+      <path d="M120 0 L120 40 L160 40" fill="#fef3c7" stroke="#f59e0b"/>
+      <rect x="0" y="130" width="160" height="50" fill="#f59e0b"/>
+      <text x="80" y="168" text-anchor="middle" font-family="Segoe UI, sans-serif" font-size="34" font-weight="800" fill="#ffffff" stroke="none">.json</text>
+      <text x="20" y="80" font-family="Consolas, monospace" font-size="40" font-weight="700" fill="#f59e0b" stroke="none">{ }</text>
+    </g>
+    <g transform="translate(250 110) rotate(-3)">
+      <use xlink:href="#page" fill="#ffffff" stroke="#8b5cf6"/>
+      <path d="M120 0 L120 40 L160 40" fill="#ede9fe" stroke="#8b5cf6"/>
+      <rect x="0" y="130" width="160" height="50" fill="#8b5cf6"/>
+      <text x="80" y="168" text-anchor="middle" font-family="Segoe UI, sans-serif" font-size="34" font-weight="800" fill="#ffffff" stroke="none">.md</text>
+      <text x="20" y="90" font-family="Consolas, monospace" font-size="56" font-weight="700" fill="#8b5cf6" stroke="none">#</text>
+    </g>
+    <g transform="translate(430 120) rotate(4)">
+      <use xlink:href="#page" fill="#ffffff" stroke="#10b981"/>
+      <path d="M120 0 L120 40 L160 40" fill="#d1fae5" stroke="#10b981"/>
+      <rect x="0" y="130" width="160" height="50" fill="#10b981"/>
+      <text x="80" y="168" text-anchor="middle" font-family="Segoe UI, sans-serif" font-size="34" font-weight="800" fill="#ffffff" stroke="none">.yaml</text>
+      <text x="20" y="90" font-family="Consolas, monospace" font-size="40" font-weight="700" fill="#10b981" stroke="none">a: b</text>
+    </g>
+    <g transform="translate(600 170) rotate(12)">
+      <use xlink:href="#page" fill="#ffffff" stroke="#ef4444"/>
+      <path d="M120 0 L120 40 L160 40" fill="#fee2e2" stroke="#ef4444"/>
+      <rect x="0" y="130" width="160" height="50" fill="#ef4444"/>
+      <text x="80" y="168" text-anchor="middle" font-family="Segoe UI, sans-serif" font-size="34" font-weight="800" fill="#ffffff" stroke="none">.pptx</text>
+      <rect x="22" y="40" width="80" height="60" rx="6" fill="#fee2e2" stroke="#ef4444" stroke-width="5"/>
+    </g>
+  </g>
+  <!-- all from one deck -->
+  <g fill="none" stroke="#94a3b8" stroke-width="6" stroke-linecap="round" stroke-dasharray="4 14">
+    <path d="M400 490 L170 360 M400 490 L330 330 M400 490 L500 330 M400 490 L640 380"/>
+  </g>
+  <rect x="320" y="460" width="160" height="90" rx="14" fill="#0f172a"/>
+  <rect x="340" y="480" width="90" height="16" rx="8" fill="#ffffff"/>
+  <rect x="340" y="508" width="120" height="10" rx="5" fill="#64748b"/>
+  <rect x="340" y="526" width="100" height="10" rx="5" fill="#64748b"/>
+</svg>

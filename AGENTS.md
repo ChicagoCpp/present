@@ -136,7 +136,10 @@ Each entry lists what was asked, what was decided, and where it lives.
     matters because the title slide stays up during the social hour before
     the talk.
 - Demo templates are in main.cpp: "title", "content" (the default), "code",
-  "busy" and "curtain". Every one but "curtain" shows the deck logo
+  "quote", "busy" and "curtain". "quote" is "content" with the body centred
+  both ways, larger and italic (asked: a way for a slide to centre its text;
+  alignment is per template, as a slide can't override a style yet). It's
+  used by "Interviews and Job Advancement". Every one but "curtain" shows the deck logo
   (Chicago C++, from `assets/`). "title" also has the large logo and the
   sponsors area.
   - "curtain" is just `assets/curtains.jpg`: no text, logo or footer. It
@@ -280,7 +283,12 @@ The owner's spec for this "source control widget":
     last looked.
 - **Demo:** "Slideshows Suck" has a picture per bullet: hand-made SVGs in
   `src/app/demo/slideshows-suck/` on a white card. They're placeholders the
-  owner may replace.
+  owner may replace. The "Next Steps" chapter at the end (three slides,
+  from the owner's outline) does the same with `src/app/demo/next-steps/`.
+- **SVG traps (Qt SVG, Tiny 1.2):** `<use>` needs `xlink:href` (with the
+  xlink namespace declared), not plain `href`; `clipPath` is ignored, so
+  keep shapes inside their bounds by hand; check text fits, since fonts
+  fall back to the default sans.
 
 ### Impact lists (`core/ImpactList.h`, `core/ItemTemplate.h`, `ImpactListView.qml`, `ItemCard.qml`)
 - **Asked:** a list like bullets, but each item displays "with impact".

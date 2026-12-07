@@ -1,0 +1,51 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 600">
+  <!-- Better media integration: a video, a mic and a camera all plugged into
+       one hub, and out to the room and the meeting. -->
+  <g fill="none" stroke="#94a3b8" stroke-width="10" stroke-linecap="round">
+    <path d="M200 140 C300 140 300 300 400 300"/>
+    <path d="M200 300 L400 300"/>
+    <path d="M200 460 C300 460 300 300 400 300"/>
+    <path d="M400 300 C500 300 500 170 600 170"/>
+    <path d="M400 300 C500 300 500 430 600 430"/>
+  </g>
+  <!-- a film strip -->
+  <g transform="translate(90 90)">
+    <rect width="120" height="100" rx="10" fill="#0f172a"/>
+    <g fill="#ffffff"><rect x="10" y="8" width="14" height="10" rx="2"/><rect x="40" y="8" width="14" height="10" rx="2"/><rect x="70" y="8" width="14" height="10" rx="2"/><rect x="100" y="8" width="12" height="10" rx="2"/>
+    <rect x="10" y="82" width="14" height="10" rx="2"/><rect x="40" y="82" width="14" height="10" rx="2"/><rect x="70" y="82" width="14" height="10" rx="2"/><rect x="100" y="82" width="12" height="10" rx="2"/></g>
+    <path d="M48 30 L48 70 L82 50 Z" fill="#f43f5e"/>
+  </g>
+  <!-- a microphone -->
+  <g transform="translate(150 300)">
+    <rect x="-26" y="-70" width="52" height="90" rx="26" fill="#3b82f6"/>
+    <path d="M-42 -4 a42 42 0 0 0 84 0" fill="none" stroke="#3b82f6" stroke-width="8"/>
+    <path d="M0 38 l0 30 M-24 68 l48 0" stroke="#3b82f6" stroke-width="8" stroke-linecap="round"/>
+  </g>
+  <!-- a camera -->
+  <g transform="translate(90 420)">
+    <rect width="96" height="80" rx="12" fill="#10b981"/>
+    <path d="M96 22 L136 4 L136 76 L96 58 Z" fill="#10b981"/>
+    <circle cx="48" cy="40" r="20" fill="#ffffff"/>
+    <circle cx="48" cy="40" r="9" fill="#065f46"/>
+  </g>
+  <!-- the hub -->
+  <circle cx="400" cy="300" r="70" fill="#ffffff" stroke="#2563eb" stroke-width="10"/>
+  <g stroke="#2563eb" stroke-width="10" stroke-linecap="round">
+    <path d="M362 330 l0 -30 M386 330 l0 -60 M410 330 l0 -45 M434 330 l0 -20"/>
+  </g>
+  <!-- the room's speaker -->
+  <g transform="translate(610 130)">
+    <path d="M0 20 L30 20 L66 -10 L66 90 L30 60 L0 60 Z" fill="#0f172a"/>
+    <path d="M84 20 q18 20 0 40 M100 6 q32 34 0 68" fill="none" stroke="#0f172a" stroke-width="7" stroke-linecap="round"/>
+  </g>
+  <!-- the meeting: a grid of faces -->
+  <g transform="translate(600 370)">
+    <rect width="150" height="120" rx="12" fill="#1e293b"/>
+    <g fill="#475569"><rect x="10" y="10" width="60" height="45" rx="6"/><rect x="80" y="10" width="60" height="45" rx="6"/><rect x="10" y="65" width="60" height="45" rx="6"/><rect x="80" y="65" width="60" height="45" rx="6"/></g>
+    <g fill="#cbd5e1"><circle cx="40" cy="30" r="10"/><circle cx="110" cy="30" r="10"/><circle cx="40" cy="85" r="10"/><circle cx="110" cy="85" r="10"/></g>
+  </g>
+  <g fill="#16a34a"><circle cx="740" cy="140" r="22"/><circle cx="752" cy="370" r="22"/></g>
+  <g fill="none" stroke="#ffffff" stroke-width="6" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M729 140 l8 8 l14 -16"/><path d="M741 370 l8 8 l14 -16"/>
+  </g>
+</svg>
