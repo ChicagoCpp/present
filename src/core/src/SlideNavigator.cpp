@@ -246,6 +246,15 @@ QVariantList SlideNavigator::webPages() const {
     return pages;
 }
 
+QVariantList SlideNavigator::pdfViews() const {
+    const int current = step();
+    QVariantList views;
+    for (const PdfView& view : currentSlide().pdfViews) {
+        views.append(toVariant(view, current));
+    }
+    return views;
+}
+
 int SlideNavigator::stepCountOf(int index) const {
     return m_presentation && m_presentation->isValidIndex(index)
                ? int(m_presentation->slide(index).steps().size())

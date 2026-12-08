@@ -4,6 +4,7 @@
 #include "present/core/Chapter.h"
 #include "present/core/ImageDisplay.h"
 #include "present/core/ImpactList.h"
+#include "present/core/PdfView.h"
 #include "present/core/ScreenCapture.h"
 #include "present/core/SourceCode.h"
 #include "present/core/Transition.h"
@@ -96,6 +97,8 @@ namespace present::core {
         std::vector<ImageDisplay> imageDisplays{};
         /// Live web pages (WebPage.h), e.g. a Compiler Explorer link.
         std::vector<WebPage> webPages{};
+        /// PDF documents, a page or part of one per step (PdfView.h).
+        std::vector<PdfView> pdfViews{};
 
         /// The slide's steps (see Steps.h): every step number its elements
         /// use, ascending, without duplicates and without 0 (the initial state).
@@ -119,6 +122,13 @@ namespace present::core {
                 for (const ImpactItem& item : list.items) {
                     if (item.step > 0) {
                         result.push_back(item.step);
+                    }
+                }
+            }
+            for (const PdfView& view : pdfViews) {
+                for (const PdfPage& page : view.pages) {
+                    if (page.step > 0) {
+                        result.push_back(page.step);
                     }
                 }
             }

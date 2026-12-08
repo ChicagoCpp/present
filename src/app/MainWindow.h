@@ -41,6 +41,7 @@ namespace present::media
 namespace present::code
 {
 	class CodeLoader;
+	class DownloadCache;
 } // namespace present::code
 
 namespace present::app
@@ -115,6 +116,8 @@ namespace present::app
 		media::AudioMixer* m_mixer;
 		media::VirtualCamera* m_camera;
 		code::CodeLoader* m_codeLoader;
+		/// Local copies of documents slides show from the web (PDFs), shared by both views.
+		code::DownloadCache* m_downloads;
 		/// Transitions' sounds, for the editor canvas and the show alike.
 		media::SoundEffects* m_sounds;
 		SlideShowWindow* m_slideShow = nullptr;

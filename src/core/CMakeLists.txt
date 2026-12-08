@@ -7,6 +7,7 @@ qt_add_library(present_core STATIC
     include/present/core/CodeLayout.h
     include/present/core/ImageDisplay.h
     include/present/core/WebPage.h
+    include/present/core/PdfView.h
     include/present/core/ImpactList.h
     include/present/core/InputRecording.h
     include/present/core/ItemTemplate.h
@@ -30,6 +31,7 @@ qt_add_library(present_core STATIC
     src/CodeLayout.cpp
     src/ImageDisplay.cpp
     src/WebPage.cpp
+    src/PdfView.cpp
     src/ImpactList.cpp
     src/InputRecording.cpp
     src/ItemTemplate.cpp

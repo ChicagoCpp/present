@@ -60,6 +60,8 @@ class SlideNavigator : public QObject {
     Q_PROPERTY(QVariantList imageDisplays READ imageDisplays NOTIFY lookChanged)
     /// The current slide's web pages, as toVariant(WebPage) gives them.
     Q_PROPERTY(QVariantList webPages READ webPages NOTIFY lookChanged)
+    /// The current slide's PDF views at the current step, as toVariant(PdfView, step) gives them.
+    Q_PROPERTY(QVariantList pdfViews READ pdfViews NOTIFY lookChanged)
     /// How the current slide comes on (Presentation::entranceTransitionFor()),
     /// as toVariant(Transition) gives it. Views play it when the presenter
     /// moves forward onto the slide.
@@ -104,6 +106,7 @@ public:
     QVariantList impactLists() const;
     QVariantList imageDisplays() const;
     QVariantList webPages() const;
+    QVariantList pdfViews() const;
     QVariantMap entranceTransition() const;
     QVariantMap chapter() const;
     QVariantMap chapterIndex() const;

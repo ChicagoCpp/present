@@ -5,11 +5,13 @@ add_executable(present_tests
     main.cpp
     TestHelpers.h
     code/CodeListingTest.cpp
+    code/DownloadCacheTest.cpp
     core/BulletListTest.cpp
     core/ChapterTest.cpp
     core/ImpactListTest.cpp
     core/ImageDisplayTest.cpp
     core/WebPageTest.cpp
+    core/PdfViewTest.cpp
     core/InputRecordingTest.cpp
     core/PreferencesTest.cpp
     core/CodeCoreTest.cpp

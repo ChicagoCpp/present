@@ -38,7 +38,7 @@ Expect follow-ups that refine what you built. Their stated preferences:
 | `src/core` | `present_core` | Document model. **QtCore only**, so it can be tested without a GUI. Colours are strings, rects are `PageRect`. |
 | `src/capture` | `present_capture` | Live screen, window and region capture (Qt Multimedia). |
 | `src/media` | `present_media` | Video player, audio mixer (virtual mic), sound effects, virtual camera. |
-| `src/code` | `present_code` | Code listings: loading (file or URL), HTML for QML, `CodeListingModel`. |
+| `src/code` | `present_code` | Code listings: loading (file or URL), HTML for QML, `CodeListingModel`. Also `DownloadCache` (local copies of PDFs from URLs). |
 | `src/remote` | `present_remote` | Audience viewer: cpp-httplib (HTTP) + Qt WebSockets. |
 | `src/vcam` | `present_vcam` | Windows Media Foundation virtual camera DLL. |
 | `src/app` | `present` | Widgets editor + QML canvas, full-screen show, demo deck in `main.cpp`. |
@@ -529,6 +529,58 @@ The owner's spec for this "source control widget":
   (section 6) had it fully up within 5 s, so present from that.
 - **Demo:** "Compiler Explorer" in the Features chapter, after "Code
   Walkthrough", with the "code" template.
+
+### PDF documents (`core/PdfView.h`, `code/DownloadCache`, `PdfPageView.qml`, `PdfSurface.qml`)
+- **Asked:** show a PDF on a slide, "scrolled to a particular page
+  offset". The demo is WG21 paper P2971R3 from open-std.org. **Chose Qt PDF**
+  (`QtQuick.Pdf`, PDFium without the rest of Chromium) over WebEngine's PDF
+  viewer: no viewer chrome, exact placement, and steps.
+- **Model:** `Slide::pdfViews`, each a `PdfView`:
+  - `source` (a file or an http(s) URL) and `bounds`;
+  - `pages`, by step, from the short form
+    `pdfPages(u"1 | 1 .1,.4,.8,.13 | 2 top | 11 top")`. A part is
+    `[step:] page [where]`, where `where` is nothing (whole page), `top`,
+    `bottom`, `@y` (fit width from y down the page) or `x,y,w,h` (a region,
+    fitted whole).
+  - **Unlike highlights, the first unnumbered part is step 0**, so a
+    view's first part is what the slide opens on.
+  - `change` (default fade, 600 ms), `showCaption` and `caption`.
+  - `pdfPageAt()` holds the last state, and `Slide::steps()` includes the
+    pages.
+  - `paperNumber()` recognises committee papers (`p2971r3.pdf` gives
+    "P2971R3", N papers too); the caption gets a "WG21" badge, the number
+    and the PDF's own title.
+  - The navigator's `pdfViews` property gives the state for the current
+    step.
+- **Downloads:** `code::DownloadCache` (in present_code, beside
+  `CodeLoader`) keeps a URL's copy in `<CacheLocation>/downloads`
+  (`<hash>-<file name>`, written with `QSaveFile`). It's kept between runs,
+  so a deck works offline once it has been shown. MainWindow owns one and
+  gives it to both QML roots as `downloads`, so each document downloads
+  once.
+- **Qt PDF is optional,** like WebEngine: `PdfQuick` in
+  `optional_components`, `qtpdf` in the aqt modules, `PRESENT_HAS_PDF`.
+  `PdfSurface.qml` (the only file importing `QtQuick.Pdf`) is built only
+  with it, and the roots get `pdfAvailable`.
+- **Rendering (`PdfSurface.qml`):**
+  - A region is fitted whole, or fit width is clamped to the page's bottom.
+  - A forward step on the same page pans and zooms (InOutCubic). Another
+    page comes in with the change transition. Going back or arriving cuts.
+  - **A sheet on screen is never re-rendered.** PDFium renders in the
+    background, and an image being re-rendered shows nothing meanwhile, so
+    there are two sheets. New pages, and a sharper copy after a zoom, render
+    on the hidden one and take over when ready.
+  - Traps met:
+    - Read the step's data in functions, not readonly bindings:
+      `onPdfChanged` ran before bindings on `pdf` updated, and showed the
+      step before.
+    - The sheet's `status` must be an `alias`: a copied property lagged
+      inside `onStatusChanged`.
+    - `doc.title || ""` made qmlcachegen emit code that trips MSVC C4702
+      (warnings are errors in CI).
+- **Demo:** "Papers and PDFs" after "Compiler Explorer". It opens on page 1
+  whole, zooms into the abstract, then shows page 2's "Table 2", then page
+  11's example of code the new `=>` token breaks.
 
 ### Virtual microphone and camera (`media/AudioMixer`, `media/VirtualCamera`, `src/vcam`)
 - **Mic:** the Audio Mixer dock mixes the presenter's mic with the video's

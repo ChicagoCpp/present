@@ -515,6 +515,29 @@ namespace
 				},
 			}
 		);
+		// A PDF: a committee paper, downloaded once and kept. Each step moves
+		// to another page, or pans and zooms within one (see PdfView.h).
+		deck.appendSlide(
+			{
+				.chapter = present::core::Chapter{.title = QStringLiteral("Features")},
+				.templateKey = QStringLiteral("code"),
+				.title = QStringLiteral("Papers and PDFs"),
+				.notes = QStringLiteral(
+					"A PDF on the slide: WG21 paper P2971R3, fetched from open-std.org once and kept for offline "
+					"use.\n"
+					"[1] Zoom into the abstract: steps pan and zoom within a page.\n"
+					"[2] On to page 2: the implication operator's truth table.\n"
+					"[3] Page 11: real code the new => token would break."),
+				.pdfViews = {
+					present::core::PdfView{
+						.source = QUrl(QStringLiteral(
+							"https://www.open-std.org/jtc1/sc22/wg21/docs/papers/2025/p2971r3.pdf")),
+						.bounds = {.x = 0.24, .y = 0.24, .width = 0.74, .height = 0.66},
+						.pages = present::core::pdfPages(u"1 | 1 .1,.4,.8,.13 | 2 top | 11 top"),
+					},
+				},
+			}
+		);
 		deck.appendSlide(
 			{
 				.chapter = present::core::Chapter{.title = QStringLiteral("Features")},

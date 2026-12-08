@@ -36,11 +36,16 @@ set(_present_qml_files
     qml/ChapterIndexView.qml
     qml/ItemCard.qml
     qml/WebPageView.qml
+    qml/PdfPageView.qml
 )
 # The browser itself (it imports QtWebEngine) only when Qt has WebEngine;
 # WebPageView loads it by name, and shows a placeholder without it.
 if(PRESENT_HAS_WEBENGINE)
     list(APPEND _present_qml_files qml/WebSurface.qml)
+endif()
+# Likewise the PDF renderer (it imports QtQuick.Pdf), loaded by PdfPageView.
+if(PRESENT_HAS_PDF)
+    list(APPEND _present_qml_files qml/PdfSurface.qml)
 endif()
 qt_add_qml_module(present
     URI Present.Ui
@@ -68,6 +73,12 @@ if(PRESENT_HAS_WEBENGINE)
     target_compile_definitions(present PRIVATE PRESENT_HAS_WEBENGINE=1)
 else()
     target_compile_definitions(present PRIVATE PRESENT_HAS_WEBENGINE=0)
+endif()
+if(PRESENT_HAS_PDF)
+    target_link_libraries(present PRIVATE Qt6::PdfQuick)
+    target_compile_definitions(present PRIVATE PRESENT_HAS_PDF=1)
+else()
+    target_compile_definitions(present PRIVATE PRESENT_HAS_PDF=0)
 endif()
 if(TARGET present_vcam)
     # Build the camera DLL with the app; scripts/register_vcam.ps1 installs it.

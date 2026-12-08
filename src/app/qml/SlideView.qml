@@ -48,6 +48,11 @@ Rectangle {
     readonly property var webPages: navigator ? navigator.webPages : []
     // Set from C++: whether this build has Qt WebEngine (live web pages).
     property bool webEngineAvailable: false
+    readonly property var pdfViews: navigator ? navigator.pdfViews : []
+    // Set from C++: whether this build has Qt PDF, and the present::code::
+    // DownloadCache that fetches PDFs given by URL.
+    property bool pdfAvailable: false
+    property QtObject downloads: null
     // A web page on the slide has the keyboard (the presenter clicked into
     // it to type): the show's single-key shortcuts stand aside.
     readonly property bool webHasKeyboard: {
@@ -362,6 +367,20 @@ Rectangle {
                     required property int index
                     webPage: root.webPages[index] ?? ({})
                     engineAvailable: root.webEngineAvailable
+                    pageWidth: page.width
+                    pageHeight: page.height
+                }
+            }
+
+            // PDF documents; by position, so a document isn't reopened at a step.
+            Repeater {
+                model: root.pdfViews.length
+                delegate: PdfPageView {
+                    required property int index
+                    pdf: root.pdfViews[index] ?? ({})
+                    rendererAvailable: root.pdfAvailable
+                    downloads: root.downloads
+                    navigator: root.navigator
                     pageWidth: page.width
                     pageHeight: page.height
                 }

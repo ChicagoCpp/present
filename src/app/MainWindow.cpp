@@ -7,6 +7,7 @@
 #include "SlideShowWindow.h"
 #include "present/capture/CaptureManager.h"
 #include "present/code/CodeLoader.h"
+#include "present/code/DownloadCache.h"
 #include "present/core/Preferences.h"
 #include "present/core/Presentation.h"
 #include "present/core/SlideNavigator.h"
@@ -42,6 +43,7 @@
 #include <QScreen>
 #include <QScrollBar>
 #include <QSignalBlocker>
+#include <QStandardPaths>
 #include <QStatusBar>
 #include <QStringList>
 #include <QTextBlock>
@@ -59,6 +61,8 @@ namespace present::app
 		, m_mixer(new media::AudioMixer(this))
 		, m_camera(new media::VirtualCamera(this))
 		, m_codeLoader(new code::CodeLoader(this))
+		, m_downloads(new code::DownloadCache(
+			  QStandardPaths::writableLocation(QStandardPaths::CacheLocation) + QStringLiteral("/downloads"), this))
 		, m_sounds(new media::SoundEffects(this))
 		, m_recorder(new InputRecorder(m_navigator, this))
 		, m_replayer(new InputReplayer(m_navigator, this))
@@ -153,6 +157,8 @@ namespace present::app
 		m_canvas->rootObject()->setProperty(
 			"monospaceFamily", QFontDatabase::systemFont(QFontDatabase::FixedFont).family());
 		m_canvas->rootObject()->setProperty("webEngineAvailable", bool(PRESENT_HAS_WEBENGINE));
+		m_canvas->rootObject()->setProperty("pdfAvailable", bool(PRESENT_HAS_PDF));
+		m_canvas->rootObject()->setProperty("downloads", QVariant::fromValue<QObject*>(m_downloads));
 		setCentralWidget(m_canvas);
 	}
 
@@ -634,7 +640,7 @@ namespace present::app
 	{
 		if (!m_slideShow)
 		{
-			m_slideShow = new SlideShowWindow(m_navigator, m_capture, m_player, m_codeLoader);
+			m_slideShow = new SlideShowWindow(m_navigator, m_capture, m_player, m_codeLoader, m_downloads);
 			m_slideShow->rootObject()->setProperty("sounds", QVariant::fromValue<QObject*>(m_sounds));
 			connect(m_slideShow, &QWindow::visibleChanged, m_endSlideShow, &QAction::setEnabled);
 			connect(m_slideShow, &QWindow::visibleChanged, m_showNext, &QAction::setEnabled);

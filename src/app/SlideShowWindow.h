@@ -25,6 +25,7 @@ namespace present::media
 namespace present::code
 {
 	class CodeLoader;
+	class DownloadCache;
 } // namespace present::code
 
 namespace present::app
@@ -40,7 +41,7 @@ namespace present::app
 	public:
 		SlideShowWindow(
 			core::SlideNavigator* navigator, capture::CaptureManager* capture,
-			media::VideoPlayer* player, code::CodeLoader* codeLoader);
+			media::VideoPlayer* player, code::CodeLoader* codeLoader, code::DownloadCache* downloads);
 
 		/// Full screen on `screen`.
 		void showOn(QScreen* screen);

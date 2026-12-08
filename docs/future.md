@@ -94,6 +94,34 @@ code. A per-page CSS hook would generalise this.
 ### Web pages for remote viewers
 Audience browsers could get the link itself, or a still like captures.
 
+## PDF documents
+
+### Highlights on a PDF page
+Draw a box or a marker over part of a page at a step (a sentence of the
+wording, a row of a poll table), reusing the region syntax:
+`3 top ! .1,.42,.8,.05`. Dim the rest, as code listings do.
+
+### Find text instead of coordinates
+Regions are fractions of the page, found by eye. Qt PDF can search
+(`PdfSearchModel`), so a part could name text instead, e.g.
+`11 "9.2 Observations"`, and scroll to it. This is like the code-anchor idea
+for listings, and survives a new revision of the paper.
+
+### Interactive PDFs
+Scroll, zoom and turn pages by hand during the show (wheel and drag), like
+web pages, with the same keyboard hand-off.
+
+### Papers by number
+`wg21.link/p2971r3` (or just "P2971R3") could resolve to the paper's URL,
+and "P2971" to its latest revision.
+
+### Refreshing the download cache
+A cached copy is used forever. Add a way to fetch again (a menu item, or
+re-check URLs that aren't revision-numbered), and to clear the cache.
+
+### PDFs for remote viewers
+Audience browsers could get the page as a still, like captures.
+
 ## Chapters
 
 Chapters and the footer's progress bar are in place (`core/Chapter.h`,

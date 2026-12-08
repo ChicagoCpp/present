@@ -64,6 +64,15 @@ else()
     message(STATUS "Qt WebEngine not found: web pages on slides show a placeholder "
                    "(scripts/setup_deps.py --install adds it)")
 endif()
+# Qt PDF (PDFium, without the rest of Chromium) draws PDF documents on slides.
+if(TARGET Qt6::PdfQuick)
+    set(PRESENT_HAS_PDF ON)
+    message(STATUS "Qt PDF ${Qt6PdfQuick_VERSION}: PDF documents on slides are shown")
+else()
+    set(PRESENT_HAS_PDF OFF)
+    message(STATUS "Qt PDF not found: PDF documents on slides show a placeholder "
+                   "(scripts/setup_deps.py --install adds it)")
+endif()
 
 # ---------------------------------------------------------------------- FetchContent deps
 include(FetchContent)

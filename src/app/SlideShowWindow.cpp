@@ -2,6 +2,7 @@
 
 #include "present/capture/CaptureManager.h"
 #include "present/code/CodeLoader.h"
+#include "present/code/DownloadCache.h"
 #include "present/core/SlideNavigator.h"
 #include "present/media/VideoPlayer.h"
 
@@ -14,7 +15,7 @@ namespace present::app
 {
 	SlideShowWindow::SlideShowWindow(
 		core::SlideNavigator* navigator, capture::CaptureManager* capture,
-		media::VideoPlayer* player, code::CodeLoader* codeLoader)
+		media::VideoPlayer* player, code::CodeLoader* codeLoader, code::DownloadCache* downloads)
 	{
 		setTitle(QStringLiteral("present: slide show"));
 		setResizeMode(QQuickView::SizeRootObjectToView);
@@ -30,6 +31,8 @@ namespace present::app
 		rootObject()->setProperty(
 			"monospaceFamily", QFontDatabase::systemFont(QFontDatabase::FixedFont).family());
 		rootObject()->setProperty("webEngineAvailable", bool(PRESENT_HAS_WEBENGINE));
+		rootObject()->setProperty("pdfAvailable", bool(PRESENT_HAS_PDF));
+		rootObject()->setProperty("downloads", QVariant::fromValue<QObject*>(downloads));
 		// QML emits exitRequested() on Esc; hide the window (it is reused next time).
 		connect(rootObject(), SIGNAL(exitRequested()), this, SLOT(close()));
 	}
