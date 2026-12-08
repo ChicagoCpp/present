@@ -30,6 +30,20 @@
       "cacheVariables": { "CMAKE_BUILD_TYPE": "RelWithDebInfo" }
     },
     {
+      "name": "optimized-base",
+      "hidden": true,
+      "description": "Fastest build for giving a talk: full optimisation, no debug info, assertions off, link-time optimisation across libraries.",
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Release",
+        "CMAKE_INTERPROCEDURAL_OPTIMIZATION": "ON"
+      }
+    },
+    {
+      "name": "optimized",
+      "displayName": "Optimized release (Linux / macOS)",
+      "inherits": [ "unix-base", "optimized-base" ]
+    },
+    {
       "name": "windows-base",
       "hidden": true,
       "inherits": "base",
@@ -53,13 +67,20 @@
       "displayName": "Release (Windows / MSVC)",
       "inherits": "windows-base",
       "cacheVariables": { "CMAKE_BUILD_TYPE": "RelWithDebInfo" }
+    },
+    {
+      "name": "windows-optimized",
+      "displayName": "Optimized release (Windows / MSVC)",
+      "inherits": [ "windows-base", "optimized-base" ]
     }
   ],
   "buildPresets": [
     { "name": "debug", "configurePreset": "debug" },
     { "name": "release", "configurePreset": "release" },
+    { "name": "optimized", "configurePreset": "optimized" },
     { "name": "windows-debug", "configurePreset": "windows-debug" },
-    { "name": "windows-release", "configurePreset": "windows-release" }
+    { "name": "windows-release", "configurePreset": "windows-release" },
+    { "name": "windows-optimized", "configurePreset": "windows-optimized" }
   ],
   "testPresets": [
     {
@@ -70,7 +91,9 @@
     },
     { "name": "debug", "inherits": "test-base", "configurePreset": "debug" },
     { "name": "release", "inherits": "test-base", "configurePreset": "release" },
+    { "name": "optimized", "inherits": "test-base", "configurePreset": "optimized" },
     { "name": "windows-debug", "inherits": "test-base", "configurePreset": "windows-debug" },
-    { "name": "windows-release", "inherits": "test-base", "configurePreset": "windows-release" }
+    { "name": "windows-release", "inherits": "test-base", "configurePreset": "windows-release" },
+    { "name": "windows-optimized", "inherits": "test-base", "configurePreset": "windows-optimized" }
   ]
 }

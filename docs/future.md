@@ -61,6 +61,39 @@ step is a still of the current frame, like live capture's.
 its stream (e.g. with `yt-dlp`) would allow pasting a YouTube link. *Deferred:*
 an external tool dependency, and each site's terms of use apply.
 
+## Web pages and Compiler Explorer
+
+### One page load for both views
+The editor canvas and the show are separate QML engines, so each loads the
+web page, and what's typed in one isn't in the other. Options: render the
+page once (a shared `QWebEngineProfile` and page, drawn into both), or
+unload the editor's copy while the show is up.
+
+### Preload and keep alive
+Load the next slide's page in the background before it's reached, and keep
+loaded pages alive across slides, so a heavy page like Compiler Explorer is
+ready the moment it's shown.
+
+### Native Compiler Explorer rendering
+Compiler Explorer has a REST API (`/api/shortlinkinfo/<id>`, `/api/compiler/
+<id>/compile`). present could fetch the source and the output and draw them
+with its own `CodeView`: code highlighting, steps and template fonts, with no
+browser and no network at show time (cache the results). The web page would
+stay as the interactive option.
+
+### Steps for web pages
+Per-step actions on a page: go to another URL, scroll, zoom, or run a small
+script (for Compiler Explorer, change the compiler or the flags), using the
+"hold last state" rule.
+
+### Embed mode and layout
+Compiler Explorer has an embed view (`/e#...`) without its site header.
+Hiding the header, or choosing which panes show, would give more room to the
+code. A per-page CSS hook would generalise this.
+
+### Web pages for remote viewers
+Audience browsers could get the link itself, or a still like captures.
+
 ## Chapters
 
 Chapters and the footer's progress bar are in place (`core/Chapter.h`,

@@ -45,6 +45,18 @@ Rectangle {
     readonly property var bulletLists: navigator ? navigator.bulletLists : []
     readonly property var impactLists: navigator ? navigator.impactLists : []
     readonly property var imageDisplays: navigator ? navigator.imageDisplays : []
+    readonly property var webPages: navigator ? navigator.webPages : []
+    // Set from C++: whether this build has Qt WebEngine (live web pages).
+    property bool webEngineAvailable: false
+    // A web page on the slide has the keyboard (the presenter clicked into
+    // it to type): the show's single-key shortcuts stand aside.
+    readonly property bool webHasKeyboard: {
+        for (let item = Window.activeFocusItem; item; item = item.parent) {
+            if (item.isWebSurface === true)
+                return true
+        }
+        return false
+    }
 
     readonly property bool showsCapture: navigator !== null && navigator.hasScreenCapture
     readonly property bool showsVideo: navigator !== null && navigator.hasVideo
@@ -339,6 +351,19 @@ Rectangle {
                     y: listingBounds.y * page.height
                     width: listingBounds.width * page.width
                     height: listingBounds.height * page.height
+                }
+            }
+
+            // Live web pages (e.g. Compiler Explorer); by position, so a page
+            // isn't reloaded when the data refreshes at a step.
+            Repeater {
+                model: root.webPages.length
+                delegate: WebPageView {
+                    required property int index
+                    webPage: root.webPages[index] ?? ({})
+                    engineAvailable: root.webEngineAvailable
+                    pageWidth: page.width
+                    pageHeight: page.height
                 }
             }
 

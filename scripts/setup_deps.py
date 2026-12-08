@@ -180,6 +180,8 @@ LINUX_PACKAGES = {
             "libxcb-xinerama0", "libxcb-xkb1", "libwayland-cursor0", "libdbus-1-3",
             # Qt Multimedia (screen/window capture via its FFmpeg backend)
             "libxrandr2", "libxext6", "libpulse0",
+            # Qt WebEngine (web pages on slides; Chromium's own system libraries)
+            "libnss3", "libxcomposite1", "libxdamage1", "libxtst6", "libxkbfile1", "libxshmfence1",
         ],
     },
     "dnf": {
@@ -190,6 +192,7 @@ LINUX_PACKAGES = {
             "libxkbcommon-x11", "xcb-util-cursor", "xcb-util-wm", "xcb-util-image",
             "xcb-util-keysyms", "xcb-util-renderutil", "dbus-libs",
             "libXrandr", "libXext", "pulseaudio-libs",
+            "nss", "libXcomposite", "libXdamage", "libXtst", "libxkbfile", "libxshmfence",
         ],
     },
     "pacman": {
@@ -199,6 +202,7 @@ LINUX_PACKAGES = {
             "libxkbcommon-x11", "fontconfig", "xcb-util-cursor", "xcb-util-wm",
             "xcb-util-image", "xcb-util-keysyms", "xcb-util-renderutil",
             "libxrandr", "libxext", "libpulse",
+            "nss", "libxcomposite", "libxdamage", "libxtst", "libxkbfile", "libxshmfence",
         ],
     },
 }
@@ -593,9 +597,13 @@ def install_qt(py: Path, version: str, qt_root: Path, modules: list[str]) -> Non
     arch = next((a for a in AQT_ARCH_PREFERENCE[host] if a in available), None)
     if arch is None:
         raise SystemExit(f"No supported Qt {version} build for host '{host}'. aqt offers: {available}")
-    offered = set(aqt(py, "list-qt", host, "desktop", "--modules", version, arch).split())
+    # Modules released on their own schedule (e.g. Qt WebEngine as an "extension")
+    # are listed with their version: "qtwebengine@6.140.0". Take whichever is offered.
+    offered = {}
+    for name in aqt(py, "list-qt", host, "desktop", "--modules", version, arch).split():
+        offered.setdefault(name.split("@", 1)[0], name)
     skipped = [m for m in modules if m not in offered]
-    modules = [m for m in modules if m in offered]
+    modules = [offered[m] for m in modules if m in offered]
     if skipped:
         warn(f"Qt {version} does not offer {', '.join(skipped)}; skipping.")
     print(f"  Installing Qt {version} ({arch}) + {', '.join(modules) or 'no add-ons'} into {qt_root}")

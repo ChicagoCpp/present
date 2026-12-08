@@ -6,8 +6,8 @@
 #   make help        list targets
 
 .DEFAULT_GOAL := help
-.PHONY: help deps deps-install configure build build-debug build-release \
-        test test-release run run-debug run-release clean distclean format \
+.PHONY: help deps deps-install configure build build-debug build-release build-optimized \
+        test test-release test-optimized run run-debug run-release run-optimized clean distclean format \
         format-check check-clang-format
 
 PYTHON ?= python3
@@ -73,6 +73,15 @@ run-debug: build-debug ## Build and launch the app under gdb (Linux) / lldb (mac
 
 run-release: build-release ## Build and run the app (release)
 	$(call app_path,release)
+
+build-optimized: $(BUILD)/optimized/build.ninja ## Build fully optimised (Release + LTO), for giving talks
+	cmake --build --preset optimized
+
+test-optimized: build-optimized ## Build and run all unit tests (optimized)
+	ctest --preset optimized
+
+run-optimized: build-optimized ## Build and run the app (optimized)
+	$(call app_path,optimized)
 
 clean: ## Delete all build trees
 	rm -rf $(BUILD)

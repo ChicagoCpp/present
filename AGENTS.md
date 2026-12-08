@@ -486,6 +486,50 @@ The owner's spec for this "source control widget":
   length).
 - In the show, K or P plays and pauses.
 
+### Web pages (`core/WebPage.h`, `WebPageView.qml`, `WebSurface.qml`)
+- **Asked:** a slide element showing a live web page from a URL, with
+  "1st class support" for Compiler Explorer (godbolt.org) links, which are
+  special in this community. The demo link is
+  https://godbolt.org/z/v943eTea4. **The owner chose Qt WebEngine**
+  (a real Chromium in the slide) over a screenshot or a native rendering.
+- **Model:** `Slide::webPages`, each a `WebPage`:
+  - `url` and `bounds` (default `kDefaultBounds`);
+  - `zoom` (0 means automatic: `effectiveZoom()` gives 1.4 for Compiler
+    Explorer, so code reads from the back of the room, else 1);
+  - `interactive` (click and type into the page) and `showAddress` (the
+    caption bar).
+  - `site()` recognises a site: "godbolt" for godbolt.org,
+    compiler-explorer.com and their subdomains. A recognised site gets
+    its own look: a dark frame and a green "CE" badge with the site's
+    name. New sites go there.
+  - `shortAddress()` drops the scheme and "www." for the caption.
+  - `navigator.webPages` (NOTIFY `lookChanged`) carries `toVariant()`.
+- **QtWebEngine is optional.** It's large and absent from some Qt
+  installs:
+  - `dependencies.json` lists it in `optional_components` and its aqt
+    modules (qtwebengine, qtwebchannel, qtpositioning).
+  - `PresentDependencies.cmake` sets `PRESENT_HAS_WEBENGINE`.
+  - Only then is `WebSurface.qml` (the `WebEngineView`) built in and
+    `Qt6::WebEngineQuick` linked. `main.cpp` calls
+    `QtWebEngineQuick::initialize()` before `QApplication`.
+  - Without it, `WebPageView` shows a placeholder with the address. Both
+    QML roots get `webEngineAvailable` from C++.
+  - `setup_deps.py` matches aqt modules by the name before `@`, because
+    WebEngine is offered as `qtwebengine@6.140.0` for Qt 6.12.1.
+- **Keyboard in the show:** while a web page has focus
+  (`SlideView.webHasKeyboard`, which walks up from the active focus item
+  looking for `isWebSurface`), the single-key shortcuts go to the page so
+  the presenter can type code. Esc, PgUp and PgDown (clickers) still work,
+  and clicking the slide outside the page takes the keys back. Moving to
+  another slide also takes focus back to the show.
+  `focusOnNavigationEnabled` is off so loading a page doesn't steal focus.
+- **Slow in debug builds:** the debug Chromium takes about 30–45 s to
+  bring Compiler Explorer up fully, and the editor canvas and the show
+  each load the page (two engines). The `windows-optimized` build
+  (section 6) had it fully up within 5 s, so present from that.
+- **Demo:** "Compiler Explorer" in the Features chapter, after "Code
+  Walkthrough", with the "code" template.
+
 ### Virtual microphone and camera (`media/AudioMixer`, `media/VirtualCamera`, `src/vcam`)
 - **Mic:** the Audio Mixer dock mixes the presenter's mic with the video's
   audio into a virtual cable's input (VB-Cable on Windows, a PipeWire null
@@ -674,6 +718,16 @@ The owner's spec for this "source control widget":
 
 - Build inside the MSVC environment:
   `cmd /c "\"C:\Program Files (x86)\Microsoft Visual Studio\2022\BuildTools\VC\Auxiliary\Build\vcvars64.bat\" >nul && cmake --build --preset windows-debug && ctest --preset windows-debug"`
+- **Build presets** (asked: "an optimized release build option"):
+  - `windows-debug` / `debug` are for development and CI.
+  - `windows-release` / `release` are RelWithDebInfo: optimised, but
+    debuggable.
+  - `windows-optimized` / `optimized` are for giving talks: `Release` with
+    `CMAKE_INTERPROCEDURAL_OPTIMIZATION` (LTO), no debug info. They share
+    the hidden `optimized-base` preset, and the Makefile has
+    `build-optimized`, `test-optimized` and `run-optimized` targets.
+  - Each preset builds into `build/<preset>/`. windeployqt picks the
+    matching debug or release Qt DLLs on its own.
 - Visual checks: screenshot **only the app's own window** (`PrintWindow` on
   its handle), never the whole screen. The owner's desktop can hold private
   information. Animations can't be judged from stills, so check each step's

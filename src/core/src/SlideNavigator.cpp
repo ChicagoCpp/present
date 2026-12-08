@@ -238,6 +238,14 @@ QVariantList SlideNavigator::imageDisplays() const {
     return displays;
 }
 
+QVariantList SlideNavigator::webPages() const {
+    QVariantList pages;
+    for (const WebPage& page : currentSlide().webPages) {
+        pages.append(toVariant(page));
+    }
+    return pages;
+}
+
 int SlideNavigator::stepCountOf(int index) const {
     return m_presentation && m_presentation->isValidIndex(index)
                ? int(m_presentation->slide(index).steps().size())

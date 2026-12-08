@@ -29,6 +29,7 @@ namespace present::app
 		rootObject()->setProperty("codeLoader", QVariant::fromValue<QObject*>(codeLoader));
 		rootObject()->setProperty(
 			"monospaceFamily", QFontDatabase::systemFont(QFontDatabase::FixedFont).family());
+		rootObject()->setProperty("webEngineAvailable", bool(PRESENT_HAS_WEBENGINE));
 		// QML emits exitRequested() on Esc; hide the window (it is reused next time).
 		connect(rootObject(), SIGNAL(exitRequested()), this, SLOT(close()));
 	}

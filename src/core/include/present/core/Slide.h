@@ -7,6 +7,7 @@
 #include "present/core/ScreenCapture.h"
 #include "present/core/SourceCode.h"
 #include "present/core/Transition.h"
+#include "present/core/WebPage.h"
 
 #include <QString>
 #include <QUrl>
@@ -93,6 +94,8 @@ namespace present::core {
         std::vector<ImpactList> impacts{}; ///< impact lists (ImpactList.h), drawn after bullets
         /// Boxes showing the latest revealed bullet's picture (ImageDisplay.h).
         std::vector<ImageDisplay> imageDisplays{};
+        /// Live web pages (WebPage.h), e.g. a Compiler Explorer link.
+        std::vector<WebPage> webPages{};
 
         /// The slide's steps (see Steps.h): every step number its elements
         /// use, ascending, without duplicates and without 0 (the initial state).

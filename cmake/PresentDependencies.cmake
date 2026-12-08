@@ -44,6 +44,27 @@ if(NOT Qt6_FOUND)
 endif()
 message(STATUS "Using Qt ${Qt6_VERSION} from ${Qt6_DIR}")
 
+# Optional components: used when this Qt has them. Qt WebEngine (Chromium)
+# shows web pages on slides; it's large and not in every Qt, so without it
+# present still builds and shows a placeholder with the address instead.
+_present_manifest_get(_qt_optional_json qt optional_components)
+string(JSON _count LENGTH "${_qt_optional_json}")
+math(EXPR _last "${_count} - 1")
+set(PRESENT_QT_OPTIONAL_COMPONENTS "")
+foreach(_i RANGE ${_last})
+    string(JSON _component GET "${_qt_optional_json}" ${_i})
+    list(APPEND PRESENT_QT_OPTIONAL_COMPONENTS ${_component})
+endforeach()
+find_package(Qt6 ${PRESENT_QT_MINIMUM} QUIET OPTIONAL_COMPONENTS ${PRESENT_QT_OPTIONAL_COMPONENTS})
+if(TARGET Qt6::WebEngineQuick)
+    set(PRESENT_HAS_WEBENGINE ON)
+    message(STATUS "Qt WebEngine ${Qt6WebEngineQuick_VERSION}: web pages on slides are live")
+else()
+    set(PRESENT_HAS_WEBENGINE OFF)
+    message(STATUS "Qt WebEngine not found: web pages on slides show a placeholder "
+                   "(scripts/setup_deps.py --install adds it)")
+endif()
+
 # ---------------------------------------------------------------------- FetchContent deps
 include(FetchContent)
 

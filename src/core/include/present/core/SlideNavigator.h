@@ -58,6 +58,8 @@ class SlideNavigator : public QObject {
     ///   bounds, fit, image (the picture at the current step; empty: none),
     ///   transition (how a new picture comes in), panel
     Q_PROPERTY(QVariantList imageDisplays READ imageDisplays NOTIFY lookChanged)
+    /// The current slide's web pages, as toVariant(WebPage) gives them.
+    Q_PROPERTY(QVariantList webPages READ webPages NOTIFY lookChanged)
     /// How the current slide comes on (Presentation::entranceTransitionFor()),
     /// as toVariant(Transition) gives it. Views play it when the presenter
     /// moves forward onto the slide.
@@ -101,6 +103,7 @@ public:
     QVariantList bulletLists() const;
     QVariantList impactLists() const;
     QVariantList imageDisplays() const;
+    QVariantList webPages() const;
     QVariantMap entranceTransition() const;
     QVariantMap chapter() const;
     QVariantMap chapterIndex() const;

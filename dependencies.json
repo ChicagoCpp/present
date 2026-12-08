@@ -14,12 +14,18 @@
       "WebSockets",
       "Multimedia"
     ],
+    "optional_components": [
+      "WebEngineQuick"
+    ],
     "aqt_modules": [
       "qtwebsockets",
       "qtmultimedia",
-      "qttasktree"
+      "qttasktree",
+      "qtwebengine",
+      "qtwebchannel",
+      "qtpositioning"
     ],
-    "$comment": "aqt_modules: Qt add-on modules setup_deps.py downloads. qttasktree only silences a Qt >= 6.12 CMake warning (QmlAssetDownloader plugin); modules a given Qt release lacks are skipped."
+    "$comment": "aqt_modules: Qt add-on modules setup_deps.py downloads. qttasktree only silences a Qt >= 6.12 CMake warning (QmlAssetDownloader plugin); modules a given Qt release lacks are skipped. Some are released on their own schedule and listed by aqt with a version (qtwebengine@6.140.0); setup_deps.py takes whichever it offers. optional_components: used when present (WebEngineQuick: web pages on slides; without it they show a placeholder)."
   },
   "fetchcontent": {
     "googletest": {

@@ -152,6 +152,7 @@ namespace present::app
 		m_canvas->rootObject()->setProperty("sounds", QVariant::fromValue<QObject*>(m_sounds));
 		m_canvas->rootObject()->setProperty(
 			"monospaceFamily", QFontDatabase::systemFont(QFontDatabase::FixedFont).family());
+		m_canvas->rootObject()->setProperty("webEngineAvailable", bool(PRESENT_HAS_WEBENGINE));
 		setCentralWidget(m_canvas);
 	}
 

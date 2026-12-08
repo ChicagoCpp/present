@@ -61,6 +61,13 @@ cmake --build --preset windows-debug
 ctest --preset windows-debug
 ```
 
+**Giving a talk:** use the optimized build (`windows-optimized`, or
+`optimized` / `make run-optimized` on Linux and macOS). It's a full `Release`
+build with link-time optimisation, so animations, video and embedded web
+pages run far faster than in the debug build. The app lands in
+`build/windows-optimized/bin/present.exe`. The `release` presets are
+RelWithDebInfo: optimised, but still debuggable.
+
 ## How the build is organised
 
 | File | Role |

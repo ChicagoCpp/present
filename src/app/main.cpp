@@ -11,6 +11,9 @@
 #include <QTimer>
 #include <QUrl>
 #include <QtQml/qqml.h>
+#if PRESENT_HAS_WEBENGINE
+#include <QtWebEngineQuick/qtwebenginequickglobal.h>
+#endif
 
 namespace
 {
@@ -133,6 +136,29 @@ namespace
 										   .fitToText = true}};
 		title.transition = {.kind = Transition::Kind::Fade, .durationMs = 800};
 		deck.setTemplate(QStringLiteral("title"), title);
+
+		// The closing slide: the quote look (body centred), with the branding
+		// brought forward as on the title slide. The body takes the upper half;
+		// below it the sponsors (left) and the deck's logo, large (right), in
+		// place of the small corner logo.
+		SlideTemplate conclusion = quote;
+		conclusion.displayName = QStringLiteral("Conclusion");
+		conclusion.body.bounds = {.x = 0.0625, .y = 0.28, .width = 0.875, .height = 0.3};
+		conclusion.body.style.size = 56.0;
+		conclusion.body.style.lineHeight = 1.2;
+		std::erase_if(conclusion.decorations, [](Decoration const& d) { return std::holds_alternative<Logo>(d); });
+		conclusion.decorations.push_back(Sponsors{
+			.bounds = {.x = 0.12, .y = 0.6, .width = 0.36, .height = 0.29},
+			.labelStyle = {.size = 34.0, .color = QStringLiteral("#64748b"), .align = HAlign::Center,
+						   .verticalAlign = VAlign::Bottom},
+			.labelHeight = 0.22,
+			.spacing = 16.0,
+			.panel = logoPanel});
+		// The logo's light blue needs a dark panel, as on the title slide.
+		conclusion.decorations.push_back(Logo{
+			.bounds = {.x = 0.58, .y = 0.6, .width = 0.27, .height = 0.29},
+			.panel = {.color = ink, .opacity = 0.9, .padding = 20.0, .cornerRadius = 16.0}});
+		deck.setTemplate(QStringLiteral("conclusion"), conclusion);
 
 		// A stage curtain and nothing else: no text, logo or footer. The title
 		// fades into it; the slide after it opens it (Transition::Kind::Split).
@@ -404,17 +430,6 @@ namespace
 			{
 				.chapter = present::core::Chapter{.title = QStringLiteral("Features")},
 				.entranceTransition = {},
-				.title = QStringLiteral("Screen Capture"),
-				.subtitle = QStringLiteral(""),
-			 	.body = QStringLiteral(""),
-			 	.notes = QStringLiteral("Avoid needing to leave the slides to show off another program, just pop the window into your slides."),
-				.screenCapture = present::core::ScreenCapture{ .bounds={.25,.3,.72,.6}}
-			}
-		);
-		deck.appendSlide(
-			{
-				.chapter = present::core::Chapter{.title = QStringLiteral("Features")},
-				.entranceTransition = {},
 				.title = QStringLiteral("Video"),
 				.notes = QStringLiteral("Demonstrating an embedded video; click it, or press K/P in the show, to play"),
 				.video = present::core::Video{
@@ -423,6 +438,17 @@ namespace
 					// Under the title, above the footer, right of the chapter index; 16:9.
 					.bounds = {.x = 0.27, .y = 0.3, .width = 0.66, .height = 0.6},
 				}
+			}
+		);
+		deck.appendSlide(
+			{
+				.chapter = present::core::Chapter{.title = QStringLiteral("Features")},
+				.entranceTransition = {},
+				.title = QStringLiteral("Screen Capture"),
+				.subtitle = QStringLiteral(""),
+			 	.body = QStringLiteral(""),
+			 	.notes = QStringLiteral("Avoid needing to leave the slides to show off another program, just pop the window into your slides."),
+				.screenCapture = present::core::ScreenCapture{ .bounds={.25,.3,.72,.6}}
 			}
 		);
 		// Two listings whose steps interleave: "next" highlights Steps.h (1), then
@@ -464,6 +490,27 @@ namespace
 						.bounds = {.x = 0.69, .y = 0.24, .width = 0.29, .height = 0.5},
 						.highlights = present::core::highlights(u"2: 9-11 | 3: none"),
 						.showLineNumbers = false,
+					},
+				},
+			}
+		);
+		// A live web page: Compiler Explorer, recognised from the link (its
+		// caption, and a larger zoom so its text reads in a room). Click into
+		// it to edit and recompile; Esc still ends the show, and a click
+		// outside the page gives the keys back to the show.
+		deck.appendSlide(
+			{
+				.chapter = present::core::Chapter{.title = QStringLiteral("Features")},
+				.templateKey = QStringLiteral("code"),
+				.title = QStringLiteral("Compiler Explorer"),
+				.notes = QStringLiteral(
+					"A live web page on the slide: godbolt.org/z/v943eTea4. Click into it to change the code "
+					"and watch the assembly change; Esc still ends the show."),
+				.webPages = {
+					present::core::WebPage{
+						.url = QUrl(QStringLiteral("https://godbolt.org/z/v943eTea4")),
+						// Right of the chapter index, under the code template's title.
+						.bounds = {.x = 0.24, .y = 0.24, .width = 0.74, .height = 0.66},
 					},
 				},
 			}
@@ -564,7 +611,7 @@ namespace
 				.notes = QStringLiteral(
 					"Story time about pandemic lunches with kids. Challenge to others to go "
 					"be interested in a thing. Share the recommendations I make to younger "
-					"devs: try to become a top 10\% in a few things you like, and look for "
+					"devs: try to become a top 10% in a few things you like, and look for "
 					"the intersection of those."),
 			}
 		);
@@ -603,6 +650,7 @@ namespace
 		);
 		deck.appendSlide(
 			{
+				.chapter = present::core::Chapter{.title = QStringLiteral("Next Steps")},
 				.entranceTransition = present::core::Transition{.kind = present::core::Transition::Kind::SlideFromRight},
 				.title = QStringLiteral("Look and Feel"),
 				.notes = QStringLiteral(
@@ -626,6 +674,7 @@ namespace
 		);
 		deck.appendSlide(
 			{
+				.chapter = present::core::Chapter{.title = QStringLiteral("Next Steps")},
 				.entranceTransition = present::core::Transition{.kind = present::core::Transition::Kind::SlideFromRight},
 				.title = QStringLiteral("Streamlining the Project"),
 				.notes = QStringLiteral(
@@ -646,11 +695,29 @@ namespace
 				.imageDisplays = {nextStepsPictures()},
 			}
 		);
+		deck.appendSlide(
+			{
+				.chapter = present::core::Chapter{.title = QStringLiteral("Conclusion")},
+				.entranceTransition = present::core::Transition{.kind = present::core::Transition::Kind::SlideFromBottom},
+				.templateKey = QStringLiteral("conclusion"),
+				.title = QStringLiteral("Conclusion"),
+				.body = QStringLiteral(
+					"Thanks for listening! Please consider giving this project a shot.\n"
+					"Hoping all your holidays are safe and enjoyable!\n"
+					"https://github.com/ChicagoCpp/present"),
+				.notes = QStringLiteral(""),
+			}
+		);
 	}
 } // namespace
 
 int main(int argc, char* argv[])
 {
+#if PRESENT_HAS_WEBENGINE
+	// Before the application object: WebEngine shares the GPU context with Qt
+	// Quick, for web pages on slides (WebSurface.qml).
+	QtWebEngineQuick::initialize();
+#endif
 	QApplication app(argc, argv);
 	QApplication::setApplicationName(QStringLiteral("present"));
 	QApplication::setOrganizationName(QStringLiteral("ChicagoCpp")); // QSettings location

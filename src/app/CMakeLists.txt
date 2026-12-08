@@ -20,24 +20,32 @@ qt_add_executable(present
 )
 
 set_source_files_properties(qml/CodeStyle.qml PROPERTIES QT_QML_SINGLETON_TYPE TRUE)
+set(_present_qml_files
+    qml/SlideView.qml
+    qml/SlideShow.qml
+    qml/LiveCapture.qml
+    qml/VideoClip.qml
+    qml/CodeView.qml
+    qml/CodeStyle.qml
+    qml/SlideText.qml
+    qml/Decoration.qml
+    qml/TextBackdrop.qml
+    qml/BulletListView.qml
+    qml/ImpactListView.qml
+    qml/ImageDisplayView.qml
+    qml/ChapterIndexView.qml
+    qml/ItemCard.qml
+    qml/WebPageView.qml
+)
+# The browser itself (it imports QtWebEngine) only when Qt has WebEngine;
+# WebPageView loads it by name, and shows a placeholder without it.
+if(PRESENT_HAS_WEBENGINE)
+    list(APPEND _present_qml_files qml/WebSurface.qml)
+endif()
 qt_add_qml_module(present
     URI Present.Ui
     VERSION 1.0
-    QML_FILES
-        qml/SlideView.qml
-        qml/SlideShow.qml
-        qml/LiveCapture.qml
-        qml/VideoClip.qml
-        qml/CodeView.qml
-        qml/CodeStyle.qml
-        qml/SlideText.qml
-        qml/Decoration.qml
-        qml/TextBackdrop.qml
-        qml/BulletListView.qml
-        qml/ImpactListView.qml
-        qml/ImageDisplayView.qml
-        qml/ChapterIndexView.qml
-        qml/ItemCard.qml
+    QML_FILES ${_present_qml_files}
 )
 
 target_link_libraries(present PRIVATE
@@ -55,6 +63,12 @@ target_compile_definitions(present PRIVATE
     # Demo media and code for the built-in deck (main.cpp), found in the source tree.
     PRESENT_ASSETS_DIR="${PROJECT_SOURCE_DIR}/assets"
     PRESENT_SOURCE_DIR="${PROJECT_SOURCE_DIR}")
+if(PRESENT_HAS_WEBENGINE)
+    target_link_libraries(present PRIVATE Qt6::WebEngineQuick)
+    target_compile_definitions(present PRIVATE PRESENT_HAS_WEBENGINE=1)
+else()
+    target_compile_definitions(present PRIVATE PRESENT_HAS_WEBENGINE=0)
+endif()
 if(TARGET present_vcam)
     # Build the camera DLL with the app; scripts/register_vcam.ps1 installs it.
     add_dependencies(present present_vcam)
