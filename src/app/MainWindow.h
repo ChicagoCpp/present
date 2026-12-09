@@ -107,6 +107,9 @@ namespace present::app
 		void addCodeFromUrl();
 		void addCode(QUrl const& location);
 		void removeCode();
+		/// Scheme > Run Scheme Code (Cmd/Ctrl+Shift+P): the Scheme command
+		/// palette, which runs code in the built-in CHICKEN (see SchemePalette.h).
+		void runSchemeCode();
 
 		core::Presentation* m_presentation;
 		core::SlideNavigator* m_navigator;

@@ -124,7 +124,16 @@ QVariantMap SlideNavigator::look() const {
     const SlideTemplate& slideTemplate = m_presentation ? m_presentation->templateFor(slide) : fallback;
     const Branding branding = m_presentation ? m_presentation->branding() : Branding{};
     const auto chapter = m_presentation ? m_presentation->chapterAt(m_index, m_stepIndex) : std::nullopt;
-    return toVariant(slideTemplate,
+    // A slide can set its own background (Slide::background), for a one-slide
+    // change of colour from a Scheme command, say: the template decides
+    // everything else and supplies the rest of the background (a gradient's
+    // second colour, an image) unless the slide set that too.
+    SlideTemplate lookTemplate = slideTemplate;
+    if (slide.background)
+    {
+        lookTemplate.background = *slide.background;
+    }
+    return toVariant(lookTemplate,
                      {.slide = m_index + 1,
                       .count = count(),
                       .title = slide.title,

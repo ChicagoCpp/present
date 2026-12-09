@@ -15,6 +15,8 @@ qt_add_library(present_core STATIC
     include/present/core/Markup.h
     include/present/core/PageRect.h
     include/present/core/Preferences.h
+    include/present/core/SchemeBridge.h
+    include/present/core/SchemeProcess.h
     include/present/core/ScreenCapture.h
     include/present/core/Slide.h
     include/present/core/SourceCode.h
@@ -39,6 +41,8 @@ qt_add_library(present_core STATIC
     src/Markup.cpp
     src/Preferences.cpp
     src/Presentation.cpp
+    src/SchemeBridge.cpp
+    src/SchemeProcess.cpp
     src/ScreenCapture.cpp
     src/SlideNavigator.cpp
     src/SlideTemplate.cpp

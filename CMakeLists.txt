@@ -34,6 +34,7 @@ set(CMAKE_ARCHIVE_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/lib")
 
 list(APPEND CMAKE_MODULE_PATH "${CMAKE_SOURCE_DIR}/cmake")
 include(PresentDependencies)   # Qt, GoogleTest, cpp-httplib
+include(PresentChicken)        # CHICKEN Scheme, for the Scheme command palette (optional)
 include(PresentWarnings)       # present_enable_warnings(<target>)
 
 # Turns on AUTOMOC/AUTOUIC/AUTORCC and opts into current Qt CMake policies.
@@ -41,6 +42,9 @@ qt_standard_project_setup(REQUIRES ${PRESENT_QT_MINIMUM})
 
 add_subdirectory(src/core)     # document model; depends only on QtCore
 add_subdirectory(src/remote)   # HTTP + WebSocket server for audience browsers
+if(PRESENT_HAS_CHICKEN)
+    add_subdirectory(src/scheme) # the Scheme worker: CHICKEN built in
+endif()
 add_subdirectory(src/capture)  # live screen/window/region mirroring (Qt Multimedia)
 add_subdirectory(src/code)     # source code listings: loading, highlighting, layout
 add_subdirectory(src/vcam)    # virtual camera: app/camera protocol; Windows camera DLL

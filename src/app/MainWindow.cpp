@@ -4,11 +4,13 @@
 #include "InputRecorder.h"
 #include "InputReplayer.h"
 #include "RegionSelector.h"
+#include "SchemePalette.h"
 #include "SlideShowWindow.h"
 #include "present/capture/CaptureManager.h"
 #include "present/code/CodeLoader.h"
 #include "present/code/DownloadCache.h"
 #include "present/core/Preferences.h"
+#include "present/core/SchemeBridge.h"
 #include "present/core/Presentation.h"
 #include "present/core/SlideNavigator.h"
 #include "present/core/SpeakerNotes.h"
@@ -369,6 +371,19 @@ namespace present::app
 					QSignalBlocker const block(camera);
 					camera->setChecked(m_camera->isRunning());
 				});
+		}
+
+		QMenu* schemeMenu = menuBar()->addMenu(tr("S&cheme"));
+		// The command palette: type Scheme, press Return, read the result. Only
+		// when CHICKEN was found while configuring (cmake/PresentChicken.cmake),
+		// because there's no worker to run it in otherwise.
+		QAction* scheme = schemeMenu->addAction(tr("&Run Scheme Code…"), this, &MainWindow::runSchemeCode);
+		scheme->setShortcut(QKeySequence(Qt::CTRL | Qt::SHIFT | Qt::Key_P));
+		scheme->setToolTip(tr("Evaluate Scheme in the built-in CHICKEN (Ctrl/Cmd+Shift+P)"));
+		if (!PRESENT_HAS_CHICKEN)
+		{
+			scheme->setEnabled(false);
+			scheme->setToolTip(tr("This build has no Scheme: CHICKEN wasn't found when configuring"));
 		}
 
 		QMenu* helpMenu = menuBar()->addMenu(tr("&Help"));
@@ -892,6 +907,16 @@ namespace present::app
 		core::Slide slide = m_navigator->currentSlide();
 		slide.code.clear();
 		m_presentation->setSlide(m_navigator->currentIndex(), slide);
+	}
+
+	void MainWindow::runSchemeCode()
+	{
+		SchemePalette palette(this);
+		// A bridge per palette: it acts on the open deck, so `present-...`
+		// procedures reach the slide the presenter is looking at.
+		core::SchemeBridge bridge(m_navigator, m_presentation);
+		palette.setBridge(&bridge);
+		palette.exec();
 	}
 
 	void MainWindow::setCurrentVideo(std::optional<QUrl> const& location)

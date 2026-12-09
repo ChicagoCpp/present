@@ -17,6 +17,8 @@ qt_add_executable(present
     InputReplayer.h
     InputReplayer.cpp
     MarkupHelper.h
+    SchemePalette.h
+    SchemePalette.cpp
 )
 
 set_source_files_properties(qml/CodeStyle.qml PROPERTIES QT_QML_SINGLETON_TYPE TRUE)
@@ -79,6 +81,14 @@ if(PRESENT_HAS_PDF)
     target_compile_definitions(present PRIVATE PRESENT_HAS_PDF=1)
 else()
     target_compile_definitions(present PRIVATE PRESENT_HAS_PDF=0)
+endif()
+# Options > Run Scheme Code, when CHICKEN was found (cmake/PresentChicken.cmake):
+# the worker must be built with the app that starts it.
+if(PRESENT_HAS_CHICKEN)
+    target_compile_definitions(present PRIVATE PRESENT_HAS_CHICKEN=1)
+    add_dependencies(present present-scheme-worker)
+else()
+    target_compile_definitions(present PRIVATE PRESENT_HAS_CHICKEN=0)
 endif()
 if(TARGET present_vcam)
     # Build the camera DLL with the app; scripts/register_vcam.ps1 installs it.
