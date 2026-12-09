@@ -81,6 +81,10 @@ namespace present::core {
         /// The key of the deck's template this slide uses (Presentation::templates());
         /// empty, or a key the deck doesn't have: the deck's default template.
         QString templateKey{};
+        /// Replaces the template's background for this slide alone: its colour,
+        /// gradient and image. Unset: the template's. Set from Scheme through
+        /// present-slide-background-color!, and from a deck's own code.
+        std::optional<Background> background{};
         QString title{};
         /// The slide's entry in its chapter's index (ChapterIndex in
         /// Chapter.h). Unset: its title; empty: left out of the index.
